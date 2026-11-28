@@ -15,7 +15,7 @@ jobs:
     env:
       UVICORN_JWT_SECRET_KEY: ci-access-secret-key-for-tests-only-2026
       UVICORN_JWT_REFRESH_SECRET_KEY: ci-refresh-secret-key-for-tests-only-2026
-      UVICORN_DATABASE_URL: sqlite:///db.sqlite3
+      UVICORN_DATABASE_URL: sqlite:///./db_test.sqlite3
 
     strategy:
       fail-fast: false
