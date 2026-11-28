@@ -31,6 +31,9 @@ else:
 
 # Override, rather than setdefault: values from a developer's .env must not win.
 os.environ["UVICORN_DATABASE_URL"] = TEST_DATABASE_URL
-os.environ["UVICORN_DATABASE_SCHEMA"] = "public"
+if backend == "postgresql":
+    os.environ["UVICORN_DATABASE_SCHEMA"] = "python_crud_test"
+else:
+    os.environ["UVICORN_DATABASE_SCHEMA"] = "public"
 os.environ["UVICORN_JWT_SECRET_KEY"] = "pytest-access-secret-key-only-for-local-tests-2026"
 os.environ["UVICORN_JWT_REFRESH_SECRET_KEY"] = "pytest-refresh-secret-key-only-for-local-tests-2026"
