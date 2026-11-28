@@ -4,6 +4,7 @@ from collections.abc import Callable, Generator
 from uuid import uuid4
 
 import pytest
+from app.config import settings
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
@@ -50,7 +51,10 @@ def _verify_migrations() -> None:
     expected_revision = script.get_current_head()
 
     with engine.connect() as connection:
-        actual_revision = MigrationContext.configure(connection).get_current_revision()
+        actual_revision = MigrationContext.configure(
+            connection,
+            opts={"version_table_schema": settings.database_schema},
+        ).get_current_revision()
 
     if actual_revision != expected_revision:
         raise RuntimeError(
