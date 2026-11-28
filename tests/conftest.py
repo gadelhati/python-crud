@@ -4,7 +4,6 @@ from collections.abc import Callable, Generator
 from uuid import uuid4
 
 import pytest
-from app.config import settings
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
@@ -13,6 +12,7 @@ from sqlalchemy import Engine, MetaData
 from sqlalchemy.orm import Session
 
 from alembic import command
+from app.config import settings
 
 # isort: off
 
