@@ -12,13 +12,13 @@ from sqlalchemy import Engine, MetaData
 from sqlalchemy.orm import Session
 
 from alembic import command
-from app.config import settings
 
 # isort: off
 
 # Configure the test environment before importing the application.
 from tests.config import backend
 
+from app.config import settings
 from app.database import engine, get_db
 from app.main import app
 
@@ -51,9 +51,14 @@ def _verify_migrations() -> None:
     expected_revision = script.get_current_head()
 
     with engine.connect() as connection:
+        migration_opts = {}
+
+        if connection.dialect.name == "postgresql":
+            migration_opts["version_table_schema"] = settings.database_schema
+
         actual_revision = MigrationContext.configure(
             connection,
-            opts={"version_table_schema": settings.database_schema},
+            opts=migration_opts,
         ).get_current_revision()
 
     if actual_revision != expected_revision:
