@@ -11,12 +11,6 @@
 
 ### 2. Integridade e consistência dos dados
 
-- [ ] **API-01 — Completar optimistic locking no contrato HTTP.**
-  - Expor `version_id` nas respostas normais.
-  - Exigir a versão esperada nas operações de atualização.
-  - Retornar conflito HTTP apropriado quando o cliente enviar uma versão obsoleta.
-  - Adicionar testes de concorrência entre requisições HTTP.
-
 - [ ] **DB-01 — Uniformizar o tratamento de exceções e revisar abstrações.**
   - Aplicar o mapeamento centralizado de erros em todos os serviços.
   - Evitar que violações de integridade e conflitos de concorrência resultem em HTTP 500.
