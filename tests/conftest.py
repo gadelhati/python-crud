@@ -8,7 +8,7 @@ from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, MetaData
+from sqlalchemy import Engine, MetaData, text
 from sqlalchemy.orm import Session
 
 from alembic import command
@@ -51,6 +51,26 @@ def _verify_migrations() -> None:
     expected_revision = script.get_current_head()
 
     with engine.connect() as connection:
+        print(f"\nDatabase backend: {connection.dialect.name}")
+        print(f"Configured schema: {settings.database_schema}")
+
+        if connection.dialect.name == "postgresql":
+            current_schema = connection.scalar(text("SELECT current_schema()"))
+            search_path = connection.scalar(text("SHOW search_path"))
+
+            version_tables = connection.execute(
+                text("""
+                    SELECT table_schema, table_name
+                    FROM information_schema.tables
+                    WHERE table_name = 'alembic_version'
+                    ORDER BY table_schema
+                """)
+            ).all()
+
+            print(f"Current schema: {current_schema}")
+            print(f"Search path: {search_path}")
+            print(f"Alembic version tables: {version_tables}")
+
         migration_opts = {}
 
         if connection.dialect.name == "postgresql":
