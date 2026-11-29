@@ -46,7 +46,7 @@ def _decode_with_version(
             secret,
             algorithms=[_ALGORITHM],
             options={
-                "require": ["exp", "sub", "jti", "token_type"],
+                "require": ["exp", "sub", "jti", "token_type", "auth_version"],
             },
         )
 
@@ -56,7 +56,7 @@ def _decode_with_version(
         user_id = UUID(payload["sub"])
         jti = str(payload["jti"])
         expires_at = datetime.fromtimestamp(payload["exp"], tz=UTC)
-        auth_version = payload.get("auth_version", 0)
+        auth_version = payload["auth_version"]
 
         if type(auth_version) is not int or auth_version < 0:
             raise jwt.InvalidTokenError("Invalid authentication version")

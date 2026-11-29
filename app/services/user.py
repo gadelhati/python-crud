@@ -126,6 +126,7 @@ class ServiceUser(ServiceBase[User, UserPasswordRequest, UserRequest, UserRespon
     ) -> bool:
         user = self._get_or_404(user_id)
         user.password = hash_password(password)
+        user.auth_version += 1
         self._stamp(user, current_user_id)
         self.users.save(user)
         return True

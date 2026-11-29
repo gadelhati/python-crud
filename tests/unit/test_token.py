@@ -40,6 +40,7 @@ def test_expired_access_token_is_rejected() -> None:
         "jti": str(uuid4()),
         "exp": datetime.now(UTC) - timedelta(minutes=1),
         "token_type": "access",
+        "auth_version": 0,
     }
     token = jwt.encode(
         payload,
@@ -71,11 +72,9 @@ def test_token_requires_all_security_claims() -> None:
     assert error.value.code == "invalid_token"
 
 
-def test_legacy_access_token_defaults_auth_version_to_zero() -> None:
-    user_id = uuid4()
-
+def test_access_token_rejects_missing_auth_version() -> None:
     payload = {
-        "sub": str(user_id),
+        "sub": str(uuid4()),
         "jti": str(uuid4()),
         "exp": datetime.now(UTC) + timedelta(minutes=5),
         "token_type": "access",
@@ -87,10 +86,10 @@ def test_legacy_access_token_defaults_auth_version_to_zero() -> None:
         algorithm="HS256",
     )
 
-    decoded_user_id, _, _, auth_version = decode_access_token_claims_with_version(token)
+    with pytest.raises(ServiceError) as error:
+        decode_access_token_claims_with_version(token)
 
-    assert decoded_user_id == user_id
-    assert auth_version == 0
+    assert error.value.code == "invalid_token"
 
 
 def test_access_token_preserves_auth_version() -> None:
