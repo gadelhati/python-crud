@@ -54,7 +54,7 @@ python-crud/
 - **Authentication & Token Security:**
   - PBKDF2-HMAC-SHA256 password hashing with random salts.
   - Access and refresh JWT tokens with `jti` tracking, database-backed token blacklisting, automatic token rotation on refresh, and immediate rejection of deactivated accounts.
-  - Account lockout after consecutive failed login attempts (`423 Locked`), with administrative unlock support.
+  - Account lockout after consecutive failed login attempts, with a 60-minute lockout period and administrative unlock support. Invalid credentials, including attempts on locked accounts, return a generic `401 Unauthorized` response.
 - **Rate Limiting (`SlowAPI`):**
   - Configurable storage backend: in-memory (`memory://`) by default or Redis (`redis://...`).
   - The in-memory backend is process-local and is not shared across multiple API instances.

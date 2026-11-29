@@ -38,7 +38,7 @@ class ServiceAuth:
         self.users = UserRepository(db)
 
     def authenticate(self, username: str, password: str) -> User:
-        """Validates credentials and manages lockout."""
+        """Validates credentials and manages account lockout."""
 
         invalid = ServiceError(
             "Incorrect username or password",
@@ -59,16 +59,7 @@ class ServiceAuth:
             logger.warning("Failed login for %s", username)
             raise invalid
 
-        if not password_valid:
-            user.failed_login_attempts += 1
-
-            if user.failed_login_attempts >= self.MAX_FAILED_ATTEMPTS:
-                user.locked_until = now + self.LOCKOUT_DURATION
-                logger.warning("Account locked for excessive attempts: %s", username)
-
-            self.db.commit()
-            raise invalid
-
+        # Reject active lockouts without modifying their state.
         if user.locked_until is not None:
             locked_until = (
                 user.locked_until
@@ -80,9 +71,22 @@ class ServiceAuth:
                 logger.warning("Login attempt on locked account: %s", username)
                 raise invalid
 
+            # Expired lockout: reset the failure counter before processing
+            # the current authentication attempt.
             user.locked_until = None
             user.failed_login_attempts = 0
 
+        if not password_valid:
+            user.failed_login_attempts += 1
+
+            if user.failed_login_attempts >= self.MAX_FAILED_ATTEMPTS:
+                user.locked_until = now + self.LOCKOUT_DURATION
+                logger.warning("Account locked for excessive attempts: %s", username)
+
+            self.db.commit()
+            raise invalid
+
+        # Successful authentication resets the lockout state.
         user.failed_login_attempts = 0
         user.locked_until = None
         user.last_login = now

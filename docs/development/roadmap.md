@@ -4,11 +4,6 @@
 
 ### 1. Segurança e autenticação
 
-- [ ] **SEC-01 — Corrigir o comportamento do bloqueio de contas.**
-  - Impedir a renovação indefinida do bloqueio por tentativas inválidas durante o período de bloqueio.
-  - Reiniciar corretamente o contador após o término do bloqueio.
-  - Manter resposta genérica de autenticação e alinhar a documentação ao comportamento HTTP implementado.
-
 - [ ] **SEC-02 — Validar identificação do IP real atrás do proxy.**
   - Verificar o tratamento de `X-Forwarded-For`.
   - Configurar explicitamente os proxies confiáveis no Uvicorn.

@@ -1,3 +1,4 @@
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -85,3 +86,62 @@ def test_login_rejects_inactive_user(client, db_session) -> None:
         json={"username": user.username, "password": "CorrectPassword123!"},
     )
     assert response.status_code == 401
+
+
+def test_login_does_not_extend_active_lockout(client, db_session, user_factory) -> None:
+    target = user_factory(password="CorrectPassword123!")
+
+    # Trigger the account lockout.
+    for _ in range(5):
+        response = client.post(
+            "/login",
+            json={
+                "username": target.username,
+                "password": "WrongPassword123!",
+            },
+        )
+        assert response.status_code == 401
+
+    db_session.refresh(target)
+    original_locked_until = target.locked_until
+
+    assert target.failed_login_attempts == 5
+    assert original_locked_until is not None
+
+    # Repeated attempts must not extend the active lockout.
+    for password in ("WrongPassword123!", "CorrectPassword123!"):
+        response = client.post(
+            "/login",
+            json={"username": target.username, "password": password},
+        )
+        assert response.status_code == 401
+
+    db_session.refresh(target)
+
+    assert target.failed_login_attempts == 5
+    assert target.locked_until == original_locked_until
+
+
+def test_login_resets_expired_lockout_before_counting_attempt(
+    client, db_session, user_factory
+) -> None:
+    target = user_factory(password="CorrectPassword123!")
+
+    target.failed_login_attempts = 5
+    target.locked_until = datetime.now(UTC) - timedelta(minutes=1)
+    db_session.flush()
+
+    response = client.post(
+        "/login",
+        json={
+            "username": target.username,
+            "password": "WrongPassword123!",
+        },
+    )
+
+    assert response.status_code == 401
+
+    db_session.refresh(target)
+
+    assert target.failed_login_attempts == 1
+    assert target.locked_until is None
