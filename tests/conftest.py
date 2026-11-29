@@ -16,7 +16,7 @@ from alembic import command
 # isort: off
 
 # Configure the test environment before importing the application.
-import tests.config  # noqa: F401
+from tests.config import backend
 
 from app.database import engine, get_db
 from app.main import app
@@ -31,7 +31,7 @@ from app.services.password import hash_password
 
 
 def _drop_test_tables() -> None:
-    """Remove todas as tabelas do banco SQLite de testes."""
+    """Remove todas as tabelas do banco de testes aprovado."""
     metadata = MetaData()
     metadata.reflect(bind=engine)
     metadata.drop_all(bind=engine)
@@ -59,14 +59,21 @@ def _verify_migrations() -> None:
 
 
 def _assert_test_engine(test_engine: Engine) -> None:
-    """Prevent destructive setup on any database other than the test SQLite database."""
+    """Prevent destructive setup on any database other than the approved test target."""
     actual = test_engine.url
 
-    if actual.get_backend_name() != "sqlite":
-        raise RuntimeError("Tests must use SQLite.")
+    if actual.get_backend_name() != backend:
+        raise RuntimeError("Application engine differs from the validated test backend.")
 
-    if actual.database not in {"./db_test.sqlite3", "db_test.sqlite3"}:
+    if backend == "sqlite" and actual.database not in {"./db_test.sqlite3", "db_test.sqlite3"}:
         raise RuntimeError("Refusing destructive setup on a database other than db_test.sqlite3.")
+
+    if backend == "postgresql" and (
+        actual.database != "app_test"
+        or actual.host not in {"localhost", "127.0.0.1"}
+        or actual.port not in {None, 5432}
+    ):
+        raise RuntimeError("Refusing destructive setup on an unapproved PostgreSQL database.")
 
 
 @pytest.fixture(scope="session", autouse=True)

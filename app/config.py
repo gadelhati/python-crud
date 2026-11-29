@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     port: int = 9000
     root_path: str = ""
     reload: bool = False
+    enable_docs: bool = True
 
     # JWT
     jwt_secret_key: SecretStr = Field(min_length=32)

@@ -71,8 +71,11 @@ jobs:
           alembic downgrade base
           alembic upgrade head
 
+      - name: Audit dependencies
+        run: pip-audit
+        
       - name: Run tests (SQLite)
-        run: python -m pytest -v --cov=app --cov-report=xml --cov-report=term-missing
+        run: python -m pytest -v --cov=app --cov-report=xml --cov-fail-under=80 --cov-report=term-missing
 
       - name: Upload coverage to Codecov
         if: matrix.python-version == '3.12'
@@ -81,3 +84,64 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: ./coverage.xml
           fail_ci_if_error: true
+
+  postgres:
+    runs-on: ubuntu-latest
+
+    env:
+      UVICORN_JWT_SECRET_KEY: ci-access-secret-key-for-tests-only-2026
+      UVICORN_JWT_REFRESH_SECRET_KEY: ci-refresh-secret-key-for-tests-only-2026
+      UVICORN_DATABASE_URL: postgresql+psycopg://app:app@localhost:5432/app_test
+      PYTEST_DATABASE_URL: postgresql+psycopg://app:app@localhost:5432/app_test
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d app_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Validate test database (PostgreSQL)
+        run: |
+          python -c "
+          from tests.config import backend
+          from app.database import engine
+
+          assert backend == 'postgresql', f'Expected PostgreSQL, got {backend}'
+          assert engine.dialect.name == 'postgresql', (
+              f'Expected PostgreSQL engine, got {engine.dialect.name}'
+          )
+
+          print(f'Test database backend: {engine.dialect.name}')
+          "
+
+      - name: Run Alembic migrations (PostgreSQL)
+        run: |
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
+
+      - name: Run tests (PostgreSQL)
+        run: python -m pytest -v
