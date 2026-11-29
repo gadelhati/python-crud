@@ -8,7 +8,7 @@ from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, MetaData, text
+from sqlalchemy import Engine, MetaData
 from sqlalchemy.orm import Session
 
 from alembic import command
@@ -16,9 +16,8 @@ from alembic import command
 # isort: off
 
 # Configure the test environment before importing the application.
-from tests.config import backend
+import tests.config  # noqa: F401
 
-from app.config import settings
 from app.database import engine, get_db
 from app.main import app
 
@@ -31,8 +30,8 @@ from app.services.password import hash_password
 # isort: on
 
 
-def _drop_test_schema() -> None:
-    """Remove todas as tabelas do banco de testes, incluindo alembic_version."""
+def _drop_test_tables() -> None:
+    """Remove todas as tabelas do banco SQLite de testes."""
     metadata = MetaData()
     metadata.reflect(bind=engine)
     metadata.drop_all(bind=engine)
@@ -51,35 +50,7 @@ def _verify_migrations() -> None:
     expected_revision = script.get_current_head()
 
     with engine.connect() as connection:
-        print(f"\nDatabase backend: {connection.dialect.name}")
-        print(f"Configured schema: {settings.database_schema}")
-
-        if connection.dialect.name == "postgresql":
-            current_schema = connection.scalar(text("SELECT current_schema()"))
-            search_path = connection.scalar(text("SHOW search_path"))
-
-            version_tables = connection.execute(
-                text("""
-                    SELECT table_schema, table_name
-                    FROM information_schema.tables
-                    WHERE table_name = 'alembic_version'
-                    ORDER BY table_schema
-                """)
-            ).all()
-
-            print(f"Current schema: {current_schema}")
-            print(f"Search path: {search_path}")
-            print(f"Alembic version tables: {version_tables}")
-
-        migration_opts = {}
-
-        if connection.dialect.name == "postgresql":
-            migration_opts["version_table_schema"] = settings.database_schema
-
-        actual_revision = MigrationContext.configure(
-            connection,
-            opts=migration_opts,
-        ).get_current_revision()
+        actual_revision = MigrationContext.configure(connection).get_current_revision()
 
     if actual_revision != expected_revision:
         raise RuntimeError(
@@ -88,32 +59,28 @@ def _verify_migrations() -> None:
 
 
 def _assert_test_engine(test_engine: Engine) -> None:
-    """Fail closed if the engine does not match the explicitly approved test target."""
+    """Prevent destructive setup on any database other than the test SQLite database."""
     actual = test_engine.url
-    if actual.get_backend_name() != backend:
-        raise RuntimeError("Application engine differs from the validated test backend.")
 
-    if backend == "sqlite":
-        if actual.database not in {"./db_test.sqlite3", "db_test.sqlite3"}:
-            raise RuntimeError("Refusing destructive setup on a non-test SQLite database.")
-    elif backend == "postgresql" and (
-        actual.database != "app_test" or actual.host not in {"localhost", "127.0.0.1"}
-    ):
-        raise RuntimeError("Refusing destructive setup on a non-test PostgreSQL database.")
+    if actual.get_backend_name() != "sqlite":
+        raise RuntimeError("Tests must use SQLite.")
+
+    if actual.database not in {"./db_test.sqlite3", "db_test.sqlite3"}:
+        raise RuntimeError("Refusing destructive setup on a database other than db_test.sqlite3.")
 
 
 @pytest.fixture(scope="session", autouse=True)
 def test_database() -> Generator[None]:
-    """Create the test schema using Alembic migrations."""
+    """Create the test database using Alembic migrations."""
     _assert_test_engine(engine)
 
-    _drop_test_schema()
+    _drop_test_tables()
     _apply_migrations()
     _verify_migrations()
 
     yield
 
-    _drop_test_schema()
+    _drop_test_tables()
     engine.dispose()
 
 
