@@ -1,7 +1,7 @@
 import sqlite3
 
 import pytest
-from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlalchemy.exc import DataError, IntegrityError, OperationalError, SQLAlchemyError
 from sqlalchemy.orm.exc import StaleDataError
 
 from app.services.database_errors import DatabaseErrorMapper
@@ -122,3 +122,27 @@ def test_unknown_integrity_error_defaults_to_conflict():
     )
 
     assert result.code == "conflict"
+
+
+def test_data_error_is_mapped_to_service_error():
+    error = DataError("statement", {}, Exception("invalid data"))
+
+    result = DatabaseErrorMapper.map_database_error(
+        error,
+        "User",
+        "create",
+    )
+
+    assert result.code == "service_error"
+
+
+def test_unknown_sqlalchemy_error_is_mapped_to_service_error():
+    error = SQLAlchemyError("database failure")
+
+    result = DatabaseErrorMapper.map_database_error(
+        error,
+        "User",
+        "create",
+    )
+
+    assert result.code == "service_error"

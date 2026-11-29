@@ -187,10 +187,10 @@ class DatabaseErrorMapper:
             )
 
         if isinstance(error, DataError):
-            logger.warning("Invalid database data on %s during %s", entity_name, operation)
+            logger.error("Database data error on %s during %s", entity_name, operation)
             return ServiceError(
-                f"Invalid data type or format for {entity_name.lower()}",
-                code="validation_error",
+                "Database operation failed",
+                code="service_error",
             )
 
         if isinstance(error, ProgrammingError):
