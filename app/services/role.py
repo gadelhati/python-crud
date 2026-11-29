@@ -73,7 +73,7 @@ class ServiceRole(ServiceBase[Role, RoleRequest, RoleRequest, RoleResponse]):
         current_user_id: UUID,
     ) -> RoleResponse:
         role = self._get_or_404(id)
-        self._check_expected_version(role, dto.version_id)
+        self._check_expected_version(role, expected_version)
 
         PermissionPolicy.ensure_can_manage_role(
             self.db,
