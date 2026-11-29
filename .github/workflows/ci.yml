@@ -16,6 +16,7 @@ jobs:
       UVICORN_JWT_SECRET_KEY: ci-access-secret-key-for-tests-only-2026
       UVICORN_JWT_REFRESH_SECRET_KEY: ci-refresh-secret-key-for-tests-only-2026
       UVICORN_DATABASE_URL: sqlite:///./db_test.sqlite3
+      UVICORN_DATABASE_SCHEMA: public
 
     strategy:
       fail-fast: false
@@ -89,6 +90,7 @@ jobs:
       UVICORN_JWT_SECRET_KEY: ci-access-secret-key-for-tests-only-2026
       UVICORN_JWT_REFRESH_SECRET_KEY: ci-refresh-secret-key-for-tests-only-2026
       UVICORN_DATABASE_URL: postgresql+psycopg://app:app@localhost:5432/app_test
+      UVICORN_DATABASE_SCHEMA: python_crud_test
       PYTEST_DATABASE_URL: postgresql+psycopg://app:app@localhost:5432/app_test
 
     services:
