@@ -9,6 +9,7 @@ from uuid import UUID
 from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.exc import StaleDataError
 
 from app.models.base import EntityBase
 from app.repositories.base import SoftDeleteRepository
@@ -166,3 +167,25 @@ class ServiceBase[
             page,
             limit,
         )
+
+    def _check_expected_version(self, entity: M, expected_version: int) -> None:
+        """Reject updates based on an outdated entity version."""
+        if entity.version_id != expected_version:
+            raise ServiceError(
+                f"{self._name()} was modified by another request. "
+                "Retrieve the resource again before updating.",
+                code="conflict",
+            )
+
+
+    def _save_versioned(self, entity: M) -> M:
+        """Persist an entity and map concurrent modifications to HTTP conflict."""
+        try:
+            return self.repository.save(entity)
+        except StaleDataError as exc:
+            self.db.rollback()
+            raise DatabaseErrorMapper.map_database_error(
+                exc,
+                self._name(),
+                operation="update",
+            ) from exc

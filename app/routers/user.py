@@ -15,10 +15,10 @@ from app.models.user import User
 from app.schemas.base import PaginatedResponse
 from app.schemas.user import (
     UserCreateRequest,
-    UserRequest,
     UserResponse,
     UserResponseAudit,
     UserRolesUpdateRequest,
+    UserUpdateRequest
 )
 from app.services.user import ServiceUser
 
@@ -75,13 +75,17 @@ def find_by_id(
 @user.put("/{user_id}", response_model=UserResponse)
 def update(
     user_id: UUID,
-    request: UserRequest,
+    request: UserUpdateRequest,
     current_user: Annotated[
         User, Depends(require_self_or_permission(EnumPermissionAction.UPDATE_USER))
     ],
     db: DbSession,
 ):
-    return ServiceUser(db).update(user_id, request, current_user_id=current_user.id)
+    return ServiceUser(db).update(
+        user_id,
+        request,
+        current_user_id=current_user.id,
+    )
 
 
 @user.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -124,11 +128,14 @@ def unlock_account(user_id: UUID, current_user: AdminUser, db: DbSession):
 def update_roles(
     user_id: UUID,
     request: UserRolesUpdateRequest,
-    current_user: Annotated[User, Depends(require_permission(EnumPermissionAction.UPDATE_USER))],
+    current_user: Annotated[
+        User, Depends(require_permission(EnumPermissionAction.UPDATE_USER))
+    ],
     db: DbSession,
 ):
     return ServiceUser(db).update_roles(
         user_id,
         request.role_ids,
+        expected_version=request.version_id,
         current_user_id=current_user.id,
     )

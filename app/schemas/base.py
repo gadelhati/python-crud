@@ -23,6 +23,11 @@ class SchemaId(SchemaBase):
     """Schema containing entity identification."""
 
     id: UUID
+    version_id: int = Field(
+        ge=1,
+        description="Optimistic locking version",
+        examples=[1],
+    )
 
 
 class SchemaAudit(SchemaId):
@@ -34,11 +39,6 @@ class SchemaAudit(SchemaId):
     created_by: UUID | None = None
     updated_by: UUID | None = None
     deleted_by: UUID | None = None
-    version_id: int = Field(
-        ge=1,
-        description="Optimistic locking version",
-        examples=[1],
-    )
 
 
 class DTOPagination(SchemaBase):

@@ -69,7 +69,8 @@ class ServiceUser(ServiceBase[User, UserPasswordRequest, UserRequest, UserRespon
         self, id: UUID, dto: UserRequest, current_user_id: UUID | None = None
     ) -> UserResponse:
         user = self._get_or_404(id)
-        data = dto.model_dump(exclude_unset=True, exclude={"password", "role_ids"})
+        self._check_expected_version(user, dto.version_id)
+        data = dto.model_dump(exclude_unset=True, exclude={"password", "role_ids", "version_id"})
 
         if (
             "username" in data
@@ -93,7 +94,7 @@ class ServiceUser(ServiceBase[User, UserPasswordRequest, UserRequest, UserRespon
             setattr(user, field, value)
 
         self._stamp(user, current_user_id)
-        self.users.save(user)
+        self._save_versioned(user)
         return self._to_dto(user)
 
     def get_by_email(self, email: str, include_deleted: bool = False) -> UserResponse | None:
@@ -105,9 +106,10 @@ class ServiceUser(ServiceBase[User, UserPasswordRequest, UserRequest, UserRespon
         return self._to_dto(user) if user else None
 
     def update_roles(
-        self, user_id: UUID, role_ids: list[UUID], current_user_id: UUID | None = None
+        self, user_id: UUID, role_ids: list[UUID], expected_version: int, current_user_id: UUID | None = None
     ) -> UserResponse:
         user = self._get_or_404(user_id)
+        self._check_expected_version(user, expected_version)
         roles = self._resolve_roles(role_ids)
 
         PermissionPolicy.ensure_can_assign_roles(
@@ -118,7 +120,7 @@ class ServiceUser(ServiceBase[User, UserPasswordRequest, UserRequest, UserRespon
 
         user.roles = roles
         self._stamp(user, current_user_id)
-        self.users.save(user)
+        self._save_versioned(user)
         return self._to_dto(user)
 
     def set_password(

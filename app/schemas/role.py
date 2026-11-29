@@ -65,3 +65,24 @@ class RoleResponseAudit(RoleBase, SchemaAudit):
     """Schema for role responses with audiction."""
 
     permissions: list[PermissionResponse] = Field(default_factory=list)
+
+class RoleUpdateRequest(RoleRequest):
+    """Schema for role updates with optimistic locking."""
+
+    version_id: int = Field(ge=1)
+
+class RolePermissionsUpdateRequest(SchemaBase):
+    """Schema for updating role permissions with optimistic locking."""
+
+    version_id: int = Field(ge=1)
+    permission_ids: list[UUID] = Field(
+        max_length=RoleValidation.MAX_PERMISSIONS_PER_ROLE,
+    )
+
+    @field_validator("permission_ids")
+    @classmethod
+    def validate_permission_ids(cls, v: list[UUID]) -> list[UUID]:
+        if len(v) != len(set(v)):
+            raise ValueError("Duplicate permissions not allowed")
+        return v
+    

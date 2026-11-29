@@ -69,6 +69,7 @@ class ServiceRole(ServiceBase[Role, RoleRequest, RoleRequest, RoleResponse]):
         self, id: UUID, dto: RoleRequest, current_user_id: UUID | None = None
     ) -> RoleResponse:
         role = self._get_or_404(id)
+        self._check_expected_version(role, dto.version_id)
 
         PermissionPolicy.ensure_can_manage_role(
             self.db,
@@ -117,7 +118,7 @@ class ServiceRole(ServiceBase[Role, RoleRequest, RoleRequest, RoleResponse]):
             setattr(role, field, value)
 
         self._stamp(role, current_user_id)
-        self.roles.save(role)
+        self._save_versioned(role)
 
         return self._to_dto(role)
 
@@ -158,9 +159,11 @@ class ServiceRole(ServiceBase[Role, RoleRequest, RoleRequest, RoleResponse]):
         self,
         role_id: UUID,
         permission_ids: list[UUID],
+        expected_version: int,
         current_user_id: UUID | None = None,
     ) -> RoleResponse:
         role = self._get_or_404(role_id)
+        self._check_expected_version(role, expected_version)
 
         PermissionPolicy.ensure_can_manage_role(
             self.db,
@@ -178,6 +181,6 @@ class ServiceRole(ServiceBase[Role, RoleRequest, RoleRequest, RoleResponse]):
 
         role.permissions = permissions
         self._stamp(role, current_user_id)
-        self.roles.save(role)
+        self._save_versioned(role)
 
         return self._to_dto(role)
