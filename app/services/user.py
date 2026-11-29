@@ -106,7 +106,11 @@ class ServiceUser(ServiceBase[User, UserPasswordRequest, UserRequest, UserRespon
         return self._to_dto(user) if user else None
 
     def update_roles(
-        self, user_id: UUID, role_ids: list[UUID], expected_version: int, current_user_id: UUID | None = None
+        self,
+        user_id: UUID,
+        role_ids: list[UUID],
+        expected_version: int,
+        current_user_id: UUID | None = None,
     ) -> UserResponse:
         user = self._get_or_404(user_id)
         self._check_expected_version(user, expected_version)

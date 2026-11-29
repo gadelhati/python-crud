@@ -66,10 +66,12 @@ class RoleResponseAudit(RoleBase, SchemaAudit):
 
     permissions: list[PermissionResponse] = Field(default_factory=list)
 
+
 class RoleUpdateRequest(RoleRequest):
     """Schema for role updates with optimistic locking."""
 
     version_id: int = Field(ge=1)
+
 
 class RolePermissionsUpdateRequest(SchemaBase):
     """Schema for updating role permissions with optimistic locking."""
@@ -85,4 +87,3 @@ class RolePermissionsUpdateRequest(SchemaBase):
         if len(v) != len(set(v)):
             raise ValueError("Duplicate permissions not allowed")
         return v
-    

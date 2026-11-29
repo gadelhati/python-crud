@@ -148,6 +148,7 @@ def test_non_admin_cannot_manage_role_with_unowned_permissions(
             "description": "Attempted modification",
             "is_default": False,
             "permission_ids": [],
+            "version_id": target_role.version_id,
         },
         headers=headers,
     )

@@ -18,7 +18,7 @@ from app.schemas.user import (
     UserResponse,
     UserResponseAudit,
     UserRolesUpdateRequest,
-    UserUpdateRequest
+    UserUpdateRequest,
 )
 from app.services.user import ServiceUser
 
@@ -128,9 +128,7 @@ def unlock_account(user_id: UUID, current_user: AdminUser, db: DbSession):
 def update_roles(
     user_id: UUID,
     request: UserRolesUpdateRequest,
-    current_user: Annotated[
-        User, Depends(require_permission(EnumPermissionAction.UPDATE_USER))
-    ],
+    current_user: Annotated[User, Depends(require_permission(EnumPermissionAction.UPDATE_USER))],
     db: DbSession,
 ):
     return ServiceUser(db).update_roles(

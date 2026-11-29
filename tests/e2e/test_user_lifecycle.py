@@ -25,6 +25,7 @@ def test_complete_user_lifecycle(client, auth_headers) -> None:
         fetched = client.get(f"/user/{user_id}", headers=auth_headers)
         assert fetched.status_code == 200
         assert fetched.json()["username"] == payload["username"]
+        version_id = fetched.json()["version_id"]
 
         updated = client.put(
             f"/user/{user_id}",
@@ -33,6 +34,7 @@ def test_complete_user_lifecycle(client, auth_headers) -> None:
                 "email": payload["email"],
                 "first_name": "Updated",
                 "last_name": "Lifecycle",
+                "version_id": version_id,
             },
             headers=auth_headers,
         )

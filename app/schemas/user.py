@@ -87,12 +87,13 @@ class UserRoleRequest(SchemaBase):
             raise ValueError("Duplicate roles not allowed")
         return v
 
+
 class UserUpdateRequest(UserRequest):
     """Schema for user updates with optimistic locking."""
 
     version_id: int = Field(ge=1)
 
-    
+
 class UserRolesUpdateRequest(SchemaBase):
     """Schema for replacing a user's roles with optimistic locking."""
 

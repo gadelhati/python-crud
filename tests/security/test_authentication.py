@@ -42,7 +42,12 @@ def test_access_token_is_rejected_after_user_deactivation(
     target = user_factory(password="ActivePassword123!")
     user_headers = authentication_headers(client, target.username, "ActivePassword123!")
 
-    assert client.get(f"/user/{target.id}", headers=user_headers).status_code == 200
+    current = client.get(
+        f"/user/{target.id}",
+        headers=user_headers,
+    )
+
+    assert current.status_code == 200
 
     update = client.put(
         f"/user/{target.id}",
@@ -52,6 +57,7 @@ def test_access_token_is_rejected_after_user_deactivation(
             "first_name": "Test",
             "last_name": "User",
             "is_active": False,
+            "version_id": current.json()["version_id"],
         },
         headers=auth_headers,
     )

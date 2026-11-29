@@ -177,7 +177,6 @@ class ServiceBase[
                 code="conflict",
             )
 
-
     def _save_versioned(self, entity: M) -> M:
         """Persist an entity and map concurrent modifications to HTTP conflict."""
         try:

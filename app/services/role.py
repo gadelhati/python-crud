@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.models.role import Role
 from app.repositories.permission import PermissionRepository
 from app.repositories.role import RoleRepository
-from app.schemas.role import RoleRequest, RoleResponse
+from app.schemas.role import RoleRequest, RoleResponse, RoleUpdateRequest
 from app.services.base import ServiceBase, ServiceError
 from app.services.permission_policy import PermissionPolicy
 from app.validations.role import RoleValidation
@@ -66,7 +66,11 @@ class ServiceRole(ServiceBase[Role, RoleRequest, RoleRequest, RoleResponse]):
         return self._to_dto(role)
 
     def update(
-        self, id: UUID, dto: RoleRequest, current_user_id: UUID | None = None
+        self,
+        id: UUID,
+        dto: RoleUpdateRequest,
+        expected_version: int,
+        current_user_id: UUID,
     ) -> RoleResponse:
         role = self._get_or_404(id)
         self._check_expected_version(role, dto.version_id)
