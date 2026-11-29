@@ -1,7 +1,7 @@
 # app/services/base.py - Generic service layer for CRUD operations
 # with audit and DTO conversion
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from math import ceil
 from typing import Any
 from uuid import UUID
@@ -9,7 +9,6 @@ from uuid import UUID
 from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
-from sqlalchemy.orm.exc import StaleDataError
 
 from app.models.base import EntityBase
 from app.repositories.base import SoftDeleteRepository
@@ -39,13 +38,41 @@ class ServiceBase[
     def _name(self) -> str:
         return self.repository.model.__name__
 
+    def _execute_database_operation[T](
+        self,
+        operation: str,
+        callback: Callable[[], T],
+    ) -> T:
+        """Execute a database operation with centralized error handling."""
+        try:
+            return callback()
+        except SQLAlchemyError as exc:
+            self.db.rollback()
+
+            raise DatabaseErrorMapper.map_database_error(
+                exc,
+                self._name(),
+                operation=operation,
+            ) from exc
+
     def _to_dto(self, entity: M) -> R:
         return self.response_schema.model_validate(entity, from_attributes=True)
 
     def _get_or_404(self, id: UUID, *, include_deleted: bool = False) -> M:
-        entity = self.repository.find_by_id(id, include_deleted=include_deleted)
+        entity = self._execute_database_operation(
+            "get",
+            lambda: self.repository.find_by_id(
+                id,
+                include_deleted=include_deleted,
+            ),
+        )
+
         if entity is None:
-            raise ServiceError(f"{self._name()} with id {id} not found", code="not_found")
+            raise ServiceError(
+                f"{self._name()} with id {id} not found",
+                code="not_found",
+            )
+
         return entity
 
     @staticmethod
@@ -106,42 +133,79 @@ class ServiceBase[
     def create(self, dto: C, current_user_id: UUID | None = None) -> R:
         entity = self.repository.model(**dto.model_dump(exclude_unset=True))
         self._stamp(entity, current_user_id, created=True)
-        try:
-            self.repository.save(entity)
-        except SQLAlchemyError as e:
-            raise DatabaseErrorMapper.map_database_error(e, self._name(), operation="create") from e
+
+        self._execute_database_operation(
+            "create",
+            lambda: self.repository.save(entity),
+        )
+
         return self._to_dto(entity)
 
     def update(self, id: UUID, dto: U, current_user_id: UUID | None = None) -> R:
         entity = self._get_or_404(id)
+
         for field, value in dto.model_dump(exclude_unset=True).items():
             setattr(entity, field, value)
+
         self._stamp(entity, current_user_id)
-        try:
-            self.repository.save(entity)
-        except SQLAlchemyError as e:
-            raise DatabaseErrorMapper.map_database_error(e, self._name(), operation="update") from e
+
+        self._execute_database_operation(
+            "update",
+            lambda: self.repository.save(entity),
+        )
+
         return self._to_dto(entity)
 
     def delete(self, id: UUID) -> bool:
-        """Hard delete. Transaction commit handled by get_db() dependency."""
-        if not self.repository.delete_by_id(id):
-            raise ServiceError(f"{self._name()} with id {id} not found", code="not_found")
+        """Hard delete. Transaction commit handled by get_db()."""
+        deleted = self._execute_database_operation(
+            "delete",
+            lambda: self.repository.delete_by_id(id),
+        )
+
+        if not deleted:
+            raise ServiceError(
+                f"{self._name()} with id {id} not found",
+                code="not_found",
+            )
+
         return True
 
     def soft_delete(self, id: UUID, current_user_id: UUID | None = None) -> bool:
-        """Soft delete. Transaction commit handled by get_db() dependency."""
-        if not self.repository.soft_delete_by_id(id, current_user_id):
-            raise ServiceError(f"{self._name()} with id {id} not found", code="not_found")
+        """Soft delete. Transaction commit handled by get_db()."""
+        deleted = self._execute_database_operation(
+            "soft_delete",
+            lambda: self.repository.soft_delete_by_id(id, current_user_id),
+        )
+
+        if not deleted:
+            raise ServiceError(
+                f"{self._name()} with id {id} not found",
+                code="not_found",
+            )
+
         return True
 
     def restore(self, id: UUID, current_user_id: UUID | None = None) -> R:
-        entity = self.repository.restore_by_id(id, restored_by=current_user_id)
+        entity = self._execute_database_operation(
+            "restore",
+            lambda: self.repository.restore_by_id(
+                id,
+                restored_by=current_user_id,
+            ),
+        )
+
         if entity is None:
             raise ServiceError(
-                f"{self._name()} with id {id} not found or not deleted", code="invalid_operation"
+                f"{self._name()} with id {id} not found or not deleted",
+                code="invalid_operation",
             )
-        self.repository.save(entity)
+
+        self._execute_database_operation(
+            "restore",
+            lambda: self.repository.save(entity),
+        )
+
         return self._to_dto(entity)
 
     def get_audit[A: BaseModel](
@@ -178,13 +242,8 @@ class ServiceBase[
             )
 
     def _save_versioned(self, entity: M) -> M:
-        """Persist an entity and map concurrent modifications to HTTP conflict."""
-        try:
-            return self.repository.save(entity)
-        except StaleDataError as exc:
-            self.db.rollback()
-            raise DatabaseErrorMapper.map_database_error(
-                exc,
-                self._name(),
-                operation="update",
-            ) from exc
+        """Persist an entity and map database errors centrally."""
+        return self._execute_database_operation(
+            "update",
+            lambda: self.repository.save(entity),
+        )
