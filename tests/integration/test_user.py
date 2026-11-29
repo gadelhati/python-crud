@@ -3,6 +3,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.models.user import User
+from app.services.user import ServiceUser
 
 pytestmark = pytest.mark.integration
 
@@ -85,3 +86,71 @@ def test_admin_cannot_permanently_delete_own_account(client, auth_headers, db_se
 
     response = client.delete(f"/user/{admin_id}/hard", headers=auth_headers)
     assert response.status_code == 400
+
+
+def test_set_password_increments_auth_version_and_invalidates_tokens(
+    client, db_session, user_factory
+) -> None:
+    user = user_factory(password="OldPassword123!")
+    initial_auth_version = user.auth_version
+
+    # Obtain access and refresh tokens before changing the password.
+    login = client.post(
+        "/login",
+        json={
+            "username": user.username,
+            "password": "OldPassword123!",
+        },
+    )
+    assert login.status_code == 200, login.text
+
+    access_token = login.json()["access_token"]
+    refresh_token = login.json()["refresh_token"]
+
+    # Refresh the ORM instance because login updated last_login
+    # through another session and incremented version_id.
+    db_session.refresh(user)
+
+    # Change the password through the user service.
+    result = ServiceUser(db_session).set_password(
+        user.id,
+        "NewPassword123!",
+    )
+
+    assert result is True
+
+    db_session.refresh(user)
+    assert user.auth_version == initial_auth_version + 1
+
+    # The previously issued access token must no longer be accepted.
+    response = client.get(
+        f"/user/{user.id}",
+        headers={"Authorization": f"Bearer {access_token}"},
+    )
+    assert response.status_code == 401
+
+    # The previously issued refresh token must also be rejected.
+    response = client.post(
+        "/login/refresh",
+        json={"refresh_token": refresh_token},
+    )
+    assert response.status_code == 401
+
+    # The new password must work and the old password must fail.
+    old_login = client.post(
+        "/login",
+        json={
+            "username": user.username,
+            "password": "OldPassword123!",
+        },
+    )
+    assert old_login.status_code == 401
+
+    new_login = client.post(
+        "/login",
+        json={
+            "username": user.username,
+            "password": "NewPassword123!",
+        },
+    )
+    assert new_login.status_code == 200, new_login.text
