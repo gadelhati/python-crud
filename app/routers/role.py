@@ -103,10 +103,13 @@ def delete_by_id(
 @role.delete("/{role_id}/hard", status_code=status.HTTP_204_NO_CONTENT)
 def hard_delete_by_id(
     role_id: UUID,
-    _: Annotated[User, Depends(require_permission(EnumPermissionAction.DELETE_ROLE))],
+    current_user: Annotated[User, Depends(require_permission(EnumPermissionAction.DELETE_ROLE))],
     db: DbSession,
 ):
-    ServiceRole(db).delete(role_id)
+    ServiceRole(db).delete(
+        role_id,
+        current_user_id=current_user.id,
+    )
 
 
 @role.patch("/{role_id}/restore", response_model=RoleResponse)

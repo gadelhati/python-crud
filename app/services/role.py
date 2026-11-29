@@ -121,16 +121,34 @@ class ServiceRole(ServiceBase[Role, RoleRequest, RoleRequest, RoleResponse]):
 
         return self._to_dto(role)
 
-    def delete(self, id: UUID) -> bool:
+    def delete(
+        self,
+        id: UUID,
+        current_user_id: UUID | None = None,
+    ) -> bool:
         role = self._get_or_404(id, include_deleted=True)
-        if role.is_system:
-            raise ServiceError("System roles cannot be deleted", code="invalid_operation")
+
+        PermissionPolicy.ensure_can_manage_role(
+            self.db,
+            current_user_id,
+            role,
+        )
+
         return super().delete(id)
 
-    def soft_delete(self, id: UUID, current_user_id: UUID | None = None) -> bool:
+    def soft_delete(
+        self,
+        id: UUID,
+        current_user_id: UUID | None = None,
+    ) -> bool:
         role = self._get_or_404(id)
-        if role.is_system:
-            raise ServiceError("System roles cannot be deleted", code="invalid_operation")
+
+        PermissionPolicy.ensure_can_manage_role(
+            self.db,
+            current_user_id,
+            role,
+        )
+
         return super().soft_delete(id, current_user_id)
 
     def get_default_roles(self, include_deleted: bool = False) -> list[RoleResponse]:
