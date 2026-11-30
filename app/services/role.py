@@ -12,7 +12,7 @@ from app.services.permission_policy import PermissionPolicy
 from app.validations.role import RoleValidation
 
 
-class ServiceRole(ServiceBase[Role, RoleRequest, RoleRequest, RoleResponse]):
+class ServiceRole(ServiceBase[Role, RoleRequest, RoleUpdateRequest, RoleResponse]):
     """Role service with role-specific rules."""
 
     def __init__(self, db: Session) -> None:

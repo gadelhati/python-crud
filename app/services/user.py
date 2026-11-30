@@ -13,7 +13,11 @@ from app.models.system_state import SystemState
 from app.models.user import User
 from app.repositories.role import RoleRepository
 from app.repositories.user import UserRepository
-from app.schemas.user import UserPasswordRequest, UserRequest, UserResponse
+from app.schemas.user import (
+    UserCreateRequest,
+    UserResponse,
+    UserUpdateRequest,
+)
 from app.services.base import ServiceBase, ServiceError
 from app.services.password import hash_password
 from app.services.permission_policy import PermissionPolicy
@@ -22,7 +26,7 @@ from app.validations.user import UserValidation
 logger = logging.getLogger(__name__)
 
 
-class ServiceUser(ServiceBase[User, UserPasswordRequest, UserRequest, UserResponse]):
+class ServiceUser(ServiceBase[User, UserCreateRequest, UserUpdateRequest, UserResponse]):
     """User service with user-specific rules."""
 
     def __init__(self, db: Session) -> None:
@@ -42,7 +46,7 @@ class ServiceUser(ServiceBase[User, UserPasswordRequest, UserRequest, UserRespon
         self._check_found(roles, role_ids, "roles")
         return list(roles)
 
-    def create(self, dto: UserPasswordRequest, current_user_id: UUID | None = None) -> UserResponse:
+    def create(self, dto: UserCreateRequest, current_user_id: UUID | None = None) -> UserResponse:
         if self.users.find_by_username(dto.username, include_deleted=True) is not None:
             raise ServiceError("Username already registered", code="conflict")
         if self.users.find_by_email(dto.email, include_deleted=True) is not None:
@@ -66,7 +70,10 @@ class ServiceUser(ServiceBase[User, UserPasswordRequest, UserRequest, UserRespon
         return self._to_dto(user)
 
     def update(
-        self, id: UUID, dto: UserRequest, current_user_id: UUID | None = None
+        self,
+        id: UUID,
+        dto: UserUpdateRequest,
+        current_user_id: UUID | None = None,
     ) -> UserResponse:
         user = self._get_or_404(id)
         self._check_expected_version(user, dto.version_id)
@@ -168,7 +175,7 @@ class ServiceUser(ServiceBase[User, UserPasswordRequest, UserRequest, UserRespon
             "is_verified": user.is_verified,
         }
 
-    def create_first_user(self, data: UserPasswordRequest) -> UserResponse:
+    def create_first_user(self, data: UserCreateRequest) -> UserResponse:
         """Creates the first admin user atomically."""
 
         # Atomically claim the bootstrap operation.

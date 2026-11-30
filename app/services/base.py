@@ -136,8 +136,8 @@ class ServiceBase[
         return self._to_dto(self._get_or_404(id, include_deleted=include_deleted))
 
     @staticmethod
-    def _page(
-        items: list[Any],
+    def _page[T](
+        items: list[T],
         total: int,
         page: int,
         limit: int,
