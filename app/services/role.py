@@ -122,7 +122,10 @@ class ServiceRole(ServiceBase[Role, RoleRequest, RoleRequest, RoleResponse]):
             setattr(role, field, value)
 
         self._stamp(role, current_user_id)
-        self._save_versioned(role)
+        self._execute_database_operation(
+            "update",
+            lambda: self.roles.save(role),
+        )
 
         return self._to_dto(role)
 
@@ -185,6 +188,9 @@ class ServiceRole(ServiceBase[Role, RoleRequest, RoleRequest, RoleResponse]):
 
         role.permissions = permissions
         self._stamp(role, current_user_id)
-        self._save_versioned(role)
+        self._execute_database_operation(
+            "update",
+            lambda: self.roles.save(role),
+        )
 
         return self._to_dto(role)

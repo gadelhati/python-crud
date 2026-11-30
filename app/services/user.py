@@ -94,7 +94,10 @@ class ServiceUser(ServiceBase[User, UserPasswordRequest, UserRequest, UserRespon
             setattr(user, field, value)
 
         self._stamp(user, current_user_id)
-        self._save_versioned(user)
+        self._execute_database_operation(
+            "update",
+            lambda: self.users.save(user),
+        )
         return self._to_dto(user)
 
     def get_by_email(self, email: str, include_deleted: bool = False) -> UserResponse | None:
@@ -124,7 +127,10 @@ class ServiceUser(ServiceBase[User, UserPasswordRequest, UserRequest, UserRespon
 
         user.roles = roles
         self._stamp(user, current_user_id)
-        self._save_versioned(user)
+        self._execute_database_operation(
+            "update",
+            lambda: self.users.save(user),
+        )
         return self._to_dto(user)
 
     def set_password(

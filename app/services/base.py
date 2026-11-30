@@ -332,10 +332,3 @@ class ServiceBase[
                 "Retrieve the resource again before updating.",
                 code="conflict",
             )
-
-    def _save_versioned(self, entity: M) -> M:
-        """Persist an entity and map database errors centrally."""
-        return self._execute_database_operation(
-            "update",
-            lambda: self.repository.save(entity),
-        )
