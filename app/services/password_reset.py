@@ -3,6 +3,7 @@
 import hashlib
 import logging
 import secrets
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -12,8 +13,9 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.password_reset_token import PasswordResetToken
 from app.models.user import User
-from app.services.base import ServiceError
+from app.services.database_errors import execute_database_operation
 from app.services.email import send_password_reset_email
+from app.services.errors import ServiceError
 from app.services.password import hash_password
 
 logger = logging.getLogger(__name__)
@@ -28,6 +30,19 @@ class ServicePasswordReset:
 
     def __init__(self, db: Session) -> None:
         self.db = db
+
+    def _execute_database_operation[T](
+        self,
+        operation: str,
+        callback: Callable[[], T],
+    ) -> T:
+        """Execute a database operation with centralized error handling."""
+        return execute_database_operation(
+            self.db,
+            "PasswordReset",
+            operation,
+            callback,
+        )
 
     @staticmethod
     def _hash_token(token: str) -> str:
@@ -59,47 +74,49 @@ class ServicePasswordReset:
         response generic. SMTP delivery is deliberately not performed here.
         """
 
-        user = self.db.scalar(
-            select(User).where(
-                User.email == email,
-                User.deleted_at.is_(None),
-                User.is_active.is_(True),
-            )
-        )
-
-        if user is None:
-            return None
-
+        raw_token = secrets.token_urlsafe(32)
         now = datetime.now(UTC)
 
-        # Only the latest unconsumed token remains valid.
-        self.db.execute(
-            delete(PasswordResetToken).where(
-                PasswordResetToken.user_id == user.id,
-                PasswordResetToken.used_at.is_(None),
+        def create_token() -> tuple[str, str] | None:
+            user = self.db.scalar(
+                select(User)
+                .where(
+                    User.email == email,
+                    User.deleted_at.is_(None),
+                    User.is_active.is_(True),
+                )
+                .with_for_update()
             )
-        )
 
-        raw_token = secrets.token_urlsafe(32)
-        reset_token = PasswordResetToken(
-            user_id=user.id,
-            token_hash=self._hash_token(raw_token),
-            expires_at=now + timedelta(minutes=settings.password_reset_token_expire_minutes),
-        )
+            if user is None:
+                return None
 
-        self.db.add(reset_token)
-        self.db.flush()
+            try:
+                reset_url = self._build_reset_url(raw_token)
+            except (RuntimeError, ValueError):
+                logger.exception("Password reset URL generation failed.")
+                return None
 
-        try:
-            reset_url = self._build_reset_url(raw_token)
-        except Exception:
-            # Do not disclose account existence or expose the raw token.
-            logger.exception("Password reset URL generation failed.")
-            self.db.delete(reset_token)
+            # Only the latest unconsumed token remains valid.
+            self.db.execute(
+                delete(PasswordResetToken).where(
+                    PasswordResetToken.user_id == user.id,
+                    PasswordResetToken.used_at.is_(None),
+                )
+            )
+
+            reset_token = PasswordResetToken(
+                user_id=user.id,
+                token_hash=self._hash_token(raw_token),
+                expires_at=now + timedelta(minutes=settings.password_reset_token_expire_minutes),
+            )
+
+            self.db.add(reset_token)
             self.db.flush()
-            return None
 
-        return user.email, reset_url
+            return user.email, reset_url
+
+        return self._execute_database_operation("request_reset", create_token)
 
     @staticmethod
     def send_reset_email(recipient: str, reset_url: str) -> None:
@@ -108,8 +125,8 @@ class ServicePasswordReset:
         try:
             send_password_reset_email(recipient, reset_url)
         except Exception:
-            # The HTTP response has already been selected; never expose SMTP
-            # failures or account existence through the password-reset route.
+            # SMTP is an external operation; do not expose its failures or
+            # account existence through the password-reset route.
             logger.exception("Password reset email delivery failed.")
 
     def confirm_reset(self, token: str, new_password: str) -> None:
@@ -118,40 +135,49 @@ class ServicePasswordReset:
         now = datetime.now(UTC)
         token_hash = self._hash_token(token)
 
-        reset_token = self.db.scalar(
-            select(PasswordResetToken)
-            .where(
-                PasswordResetToken.token_hash == token_hash,
-                PasswordResetToken.used_at.is_(None),
-                PasswordResetToken.expires_at > now,
+        def consume_token() -> None:
+            reset_token = self.db.scalar(
+                select(PasswordResetToken)
+                .where(
+                    PasswordResetToken.token_hash == token_hash,
+                    PasswordResetToken.used_at.is_(None),
+                    PasswordResetToken.expires_at > now,
+                )
+                .with_for_update()
             )
-            .with_for_update()
-        )
 
-        if reset_token is None:
-            raise ServiceError("Invalid or expired password reset token.", code="invalid_token")
+            if reset_token is None:
+                raise ServiceError(
+                    "Invalid or expired password reset token.",
+                    code="invalid_token",
+                )
 
-        user = self.db.scalar(
-            select(User).where(
-                User.id == reset_token.user_id,
-                User.deleted_at.is_(None),
-                User.is_active.is_(True),
+            user = self.db.scalar(
+                select(User).where(
+                    User.id == reset_token.user_id,
+                    User.deleted_at.is_(None),
+                    User.is_active.is_(True),
+                )
             )
-        )
 
-        if user is None:
-            raise ServiceError("Invalid or expired password reset token.", code="invalid_token")
+            if user is None:
+                raise ServiceError(
+                    "Invalid or expired password reset token.",
+                    code="invalid_token",
+                )
 
-        user.password = hash_password(new_password)
-        user.auth_version += 1
-        reset_token.used_at = now
+            user.password = hash_password(new_password)
+            user.auth_version += 1
+            reset_token.used_at = now
 
-        # Invalidate any other outstanding reset token for this account.
-        self.db.execute(
-            delete(PasswordResetToken).where(
-                PasswordResetToken.user_id == user.id,
-                PasswordResetToken.id != reset_token.id,
+            # Invalidate any other outstanding reset token for this account.
+            self.db.execute(
+                delete(PasswordResetToken).where(
+                    PasswordResetToken.user_id == user.id,
+                    PasswordResetToken.id != reset_token.id,
+                )
             )
-        )
 
-        self.db.flush()
+            self.db.flush()
+
+        self._execute_database_operation("confirm_reset", consume_token)
