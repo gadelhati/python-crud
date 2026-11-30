@@ -1,5 +1,5 @@
-# app/services/permission.py - Service for handling permission-related
-# business logic (read-only)
+"""Service for handling permission-related business logic."""
+
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -18,19 +18,33 @@ class ServicePermission(ServiceBase[Permission, BaseModel, BaseModel, Permission
         super().__init__(db, self.permissions, PermissionResponse)
 
     def get_by_action(
-        self, action: EnumPermissionAction, include_deleted: bool = False
+        self,
+        action: EnumPermissionAction,
+        include_deleted: bool = False,
     ) -> list[PermissionResponse]:
-        found = self.permissions.find_by_action(action, include_deleted=include_deleted)
-        return [self._to_dto(p) for p in found]
+        found = self._execute_database_operation(
+            "get_by_action",
+            lambda: self.permissions.find_by_action(
+                action,
+                include_deleted=include_deleted,
+            ),
+        )
+
+        return [self._to_dto(permission) for permission in found]
 
     def sync_with_enum(self) -> None:
         """Ensures every enum value exists in the DB (idempotent)."""
-        existing = self.permissions.find_all_actions()
-        for action in EnumPermissionAction:
-            if action not in existing:
-                self.permissions.save(
-                    Permission(
-                        name=action.value,
-                        action=action,
+
+        def synchronize() -> None:
+            existing = self.permissions.find_all_actions()
+
+            for action in EnumPermissionAction:
+                if action not in existing:
+                    self.permissions.save(
+                        Permission(
+                            name=action.value,
+                            action=action,
+                        )
                     )
-                )
+
+        self._execute_database_operation("sync_with_enum", synchronize)
