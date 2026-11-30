@@ -1,6 +1,7 @@
 # app/services/auth.py - Authentication service
 import logging
 import secrets
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
@@ -14,6 +15,7 @@ from app.models.user import User
 from app.repositories.user import UserRepository
 from app.schemas.auth import TokenResponse
 from app.services.base import ServiceError
+from app.services.database_errors import execute_database_operation
 from app.services.password import hash_password, verify_password
 from app.services.token import (
     create_access_token,
@@ -37,6 +39,20 @@ class ServiceAuth:
         self.db = db
         self.users = UserRepository(db)
 
+    def _execute_database_operation[T](
+        self,
+        entity_name: str,
+        operation: str,
+        callback: Callable[[], T],
+    ) -> T:
+        """Execute a database operation with centralized error handling."""
+        return execute_database_operation(
+            self.db,
+            entity_name,
+            operation,
+            callback,
+        )
+
     def authenticate(self, username: str, password: str) -> User:
         """Validates credentials and manages account lockout."""
 
@@ -45,7 +61,11 @@ class ServiceAuth:
             code="invalid_credentials",
         )
 
-        user = self.users.find_by_username_or_email(username)
+        user = self._execute_database_operation(
+            "User",
+            "find_for_authentication",
+            lambda: self.users.find_by_username_or_email(username),
+        )
 
         # Always perform password verification to reduce timing differences.
         password_hash = (
@@ -83,14 +103,25 @@ class ServiceAuth:
                 user.locked_until = now + self.LOCKOUT_DURATION
                 logger.warning("Account locked for excessive attempts: %s", username)
 
-            self.db.commit()
+            # This commit is intentional: the failed-attempt counter must
+            # persist even though authentication raises an exception.
+            self._execute_database_operation(
+                "User",
+                "record_failed_login",
+                self.db.commit,
+            )
             raise invalid
 
         # Successful authentication resets the lockout state.
         user.failed_login_attempts = 0
         user.locked_until = None
         user.last_login = now
-        self.users.save(user)
+
+        self._execute_database_operation(
+            "User",
+            "record_successful_login",
+            lambda: self.users.save(user),
+        )
 
         return user
 
@@ -100,11 +131,29 @@ class ServiceAuth:
 
     def _is_token_revoked(self, jti: str) -> bool:
         stmt = select(RevokedToken.jti).where(RevokedToken.jti == jti)
-        return self.db.scalar(stmt) is not None
+
+        return self._execute_database_operation(
+            "RevokedToken",
+            "check_revocation",
+            lambda: self.db.scalar(stmt) is not None,
+        )
 
     def _revoke_token(self, jti: str, user_id: UUID, expires_at: datetime) -> None:
-        self.db.add(RevokedToken(jti=jti, user_id=user_id, expires_at=expires_at))
-        self.db.flush()
+        def revoke() -> None:
+            self.db.add(
+                RevokedToken(
+                    jti=jti,
+                    user_id=user_id,
+                    expires_at=expires_at,
+                )
+            )
+            self.db.flush()
+
+        self._execute_database_operation(
+            "RevokedToken",
+            "revoke",
+            revoke,
+        )
 
     def refresh(self, refresh_token: str) -> TokenResponse:
         """Rotate refresh token and issue a new pair."""
@@ -119,19 +168,39 @@ class ServiceAuth:
                 code="invalid_token",
             )
 
-        user = self.users.find_by_id(user_id)
+        user = self._execute_database_operation(
+            "User",
+            "find_for_refresh",
+            lambda: self.users.find_by_id(user_id),
+        )
 
         if user is None or not user.is_active or user.auth_version != token_auth_version:
             raise ServiceError("User inactive or session invalid", code="invalid_token")
 
-        try:
-            self.db.add(RevokedToken(jti=jti, user_id=user_id, expires_at=expires_at))
-            self.db.flush()
-        except IntegrityError as exc:
-            raise ServiceError(
-                "Refresh token has already been used or revoked",
-                code="invalid_token",
-            ) from exc
+        def revoke_refresh_token() -> None:
+            try:
+                self.db.add(
+                    RevokedToken(
+                        jti=jti,
+                        user_id=user_id,
+                        expires_at=expires_at,
+                    )
+                )
+                self.db.flush()
+            except IntegrityError as exc:
+                # Another concurrent request may have already revoked this
+                # token. Roll back before translating this domain condition.
+                self.db.rollback()
+                raise ServiceError(
+                    "Refresh token has already been used or revoked",
+                    code="invalid_token",
+                ) from exc
+
+        self._execute_database_operation(
+            "RevokedToken",
+            "rotate_refresh_token",
+            revoke_refresh_token,
+        )
 
         return self._issue_tokens(user)
 
@@ -163,8 +232,16 @@ class ServiceAuth:
     def purge_expired_tokens(self) -> int:
         """Remove expired tokens from the blacklist."""
         stmt = delete(RevokedToken).where(RevokedToken.expires_at < datetime.now(UTC))
-        result = self.db.execute(stmt)
-        return result.rowcount or 0
+
+        def purge() -> int:
+            result = self.db.execute(stmt)
+            return result.rowcount or 0
+
+        return self._execute_database_operation(
+            "RevokedToken",
+            "purge_expired",
+            purge,
+        )
 
     @staticmethod
     def _issue_tokens(user: User) -> TokenResponse:
