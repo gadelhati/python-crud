@@ -1,8 +1,8 @@
-# app/services/database_errors.py
 """Centralized mapping of database exceptions to service errors."""
 
 import logging
 import sqlite3
+from collections.abc import Callable
 
 from sqlalchemy.exc import (
     DataError,
@@ -13,6 +13,7 @@ from sqlalchemy.exc import (
     SQLAlchemyError,
 )
 from sqlalchemy.exc import TimeoutError as SQLAlchemyTimeoutError
+from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
 
 from app.services.errors import ServiceError
@@ -77,7 +78,11 @@ class DatabaseErrorMapper:
             sqlite3.SQLITE_CONSTRAINT_UNIQUE,
             sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY,
         }:
-            logger.warning("Unique constraint violation on %s during %s", entity_name, operation)
+            logger.warning(
+                "Unique constraint violation on %s during %s",
+                entity_name,
+                operation,
+            )
             return ServiceError(
                 f"Duplicate {entity_name.lower()}: resource already exists",
                 code="conflict",
@@ -86,7 +91,11 @@ class DatabaseErrorMapper:
         if sqlstate == cls.PG_FOREIGN_KEY_VIOLATION or sqlite_code == (
             sqlite3.SQLITE_CONSTRAINT_FOREIGNKEY
         ):
-            logger.warning("Foreign key violation on %s during %s", entity_name, operation)
+            logger.warning(
+                "Foreign key violation on %s during %s",
+                entity_name,
+                operation,
+            )
             return ServiceError(
                 f"Cannot {operation} {entity_name.lower()}: referenced resource not found",
                 code="conflict",
@@ -95,27 +104,38 @@ class DatabaseErrorMapper:
         if sqlstate == cls.PG_NOT_NULL_VIOLATION or sqlite_code == (
             sqlite3.SQLITE_CONSTRAINT_NOTNULL
         ):
-            logger.warning("NOT NULL constraint violation on %s during %s", entity_name, operation)
+            logger.warning(
+                "NOT NULL constraint violation on %s during %s",
+                entity_name,
+                operation,
+            )
             return ServiceError(
                 f"Required field missing on {entity_name.lower()}",
                 code="validation_error",
             )
 
         if sqlstate == cls.PG_CHECK_VIOLATION or sqlite_code == (sqlite3.SQLITE_CONSTRAINT_CHECK):
-            logger.warning("CHECK constraint violation on %s during %s", entity_name, operation)
+            logger.warning(
+                "CHECK constraint violation on %s during %s",
+                entity_name,
+                operation,
+            )
             return ServiceError(
                 f"Invalid data for {entity_name.lower()}",
                 code="validation_error",
             )
 
         if sqlstate == cls.PG_EXCLUSION_VIOLATION:
-            logger.warning("Exclusion constraint violation on %s during %s", entity_name, operation)
+            logger.warning(
+                "Exclusion constraint violation on %s during %s",
+                entity_name,
+                operation,
+            )
             return ServiceError(
                 f"Data conflict on {entity_name.lower()}",
                 code="conflict",
             )
 
-        # Unknown integrity violations remain conflicts.
         logger.warning(
             "Unclassified integrity violation on %s during %s",
             entity_name,
@@ -145,7 +165,7 @@ class DatabaseErrorMapper:
                 code="conflict",
             )
 
-        if isinstance(error, (OperationalError,)):
+        if isinstance(error, OperationalError):
             sqlstate = cls._get_sqlstate(error)
             sqlite_code = cls._get_sqlite_errorcode(error)
 
@@ -180,7 +200,11 @@ class DatabaseErrorMapper:
                         code="conflict",
                     )
 
-            logger.error("Operational database error on %s during %s", entity_name, operation)
+            logger.error(
+                "Operational database error on %s during %s",
+                entity_name,
+                operation,
+            )
             return ServiceError(
                 "Database temporarily unavailable, please try again",
                 code="service_error",
@@ -194,7 +218,11 @@ class DatabaseErrorMapper:
             )
 
         if isinstance(error, ProgrammingError):
-            logger.error("Database programming error on %s during %s", entity_name, operation)
+            logger.error(
+                "Database programming error on %s during %s",
+                entity_name,
+                operation,
+            )
             return ServiceError(
                 "Database operation failed due to SQL or permission error",
                 code="service_error",
@@ -224,3 +252,21 @@ class DatabaseErrorMapper:
             "Unexpected database error",
             code="service_error",
         )
+
+
+def execute_database_operation[T](
+    db: Session,
+    entity_name: str,
+    operation: str,
+    callback: Callable[[], T],
+) -> T:
+    """Execute a database operation with centralized error handling."""
+    try:
+        return callback()
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise DatabaseErrorMapper.map_database_error(
+            exc,
+            entity_name,
+            operation=operation,
+        ) from exc
