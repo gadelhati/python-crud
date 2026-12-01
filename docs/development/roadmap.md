@@ -9,27 +9,8 @@
   - Configurar explicitamente os proxies confiáveis no Uvicorn.
   - Evitar confiar indiscriminadamente em cabeçalhos encaminhados.
 
-### 2. Integridade e consistência dos dados
-
-- [ ] **DB-01 — Uniformizar o tratamento de exceções e revisar abstrações.**
-  - Aplicar o mapeamento centralizado de erros em todos os serviços.
-  - Evitar que violações de integridade e conflitos de concorrência resultem em HTTP 500.
-  - Substituir, quando possível, o reconhecimento de erros por análise textual das mensagens do banco por tratamento baseado nos tipos de exceção e códigos específicos dos drivers.
-  - Remover abstrações incompletas, redundantes ou não utilizadas.
-
 ### 3. Implantação e distribuição
 
-- [ ] **PROD-01 — Tornar obrigatórias as variáveis de interpolação Docker.**
-  - Utilizar validação obrigatória (`:?`) nas variáveis necessárias.
-  - Garantir falha explícita quando a configuração estiver incompleta.
-
-- [ ] **PROD-02 — Fixar versões das imagens Docker por digest.**
-  - Avaliar o uso de digests nas imagens-base e de serviços.
-  - Definir uma política de atualização controlada das imagens.
-
-- [ ] **CI-01 — Implementar análise de vulnerabilidades das imagens Docker.**
-  - Integrar scanner de imagens ao CI.
-  - Definir critérios para reprovação do pipeline em vulnerabilidades relevantes.
 
 - [ ] **PKG-01 — Completar o empacotamento do wheel.**
   - Incluir migrations e configuração Alembic na distribuição, caso o wheel seja um artefato de implantação independente.
