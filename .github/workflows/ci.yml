@@ -167,6 +167,13 @@ jobs:
             --tag python-crud-api:${{ github.sha }} \
             .
 
+      - name: Upload Trivy diagnostic report
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-api-diagnostic
+          path: trivy-api.json
+          if-no-files-found: error
+
       - name: Scan production API image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -221,10 +228,3 @@ jobs:
           vuln-type: os,library
           severity: HIGH,CRITICAL
           ignore-unfixed: 'false'
-
-      - name: Upload Trivy diagnostic report
-        uses: actions/upload-artifact@v4
-        with:
-          name: trivy-api-diagnostic
-          path: trivy-api.json
-          if-no-files-found: error
