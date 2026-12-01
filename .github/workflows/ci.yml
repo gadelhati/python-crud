@@ -167,12 +167,37 @@ jobs:
             --tag python-crud-api:${{ github.sha }} \
             .
 
+      - name: Diagnostic scan API image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: python-crud-api:${{ github.sha }}
+          format: json
+          output: ${{ github.workspace }}/trivy-api.json
+          exit-code: '0'
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          ignore-unfixed: 'false'
+
+      - name: Verify Trivy diagnostic report
+        if: always()
+        run: |
+          echo "Workspace: $GITHUB_WORKSPACE"
+          if [ -s "$GITHUB_WORKSPACE/trivy-api.json" ]; then
+            echo "Trivy JSON report generated successfully."
+            ls -lh "$GITHUB_WORKSPACE/trivy-api.json"
+          else
+            echo "ERROR: trivy-api.json was not generated."
+            find "$GITHUB_WORKSPACE" -maxdepth 2 -name 'trivy-api.json' -print
+            exit 1
+          fi
+
       - name: Upload Trivy diagnostic report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: trivy-api-diagnostic
-          path: trivy-api.json
-          if-no-files-found: error
+          path: ${{ github.workspace }}/trivy-api.json
+          if-no-files-found: warn
 
       - name: Scan production API image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -218,13 +243,3 @@ jobs:
           severity: HIGH
           ignore-unfixed: 'true'
 
-      - name: Diagnostic scan API image
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          image-ref: python-crud-api:${{ github.sha }}
-          format: json
-          output: trivy-api.json
-          exit-code: '0'
-          vuln-type: os,library
-          severity: HIGH,CRITICAL
-          ignore-unfixed: 'false'
