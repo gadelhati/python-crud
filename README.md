@@ -40,6 +40,21 @@ python-crud/
 └── pyproject.toml            # Dependencies and Ruff configuration
 ```
 
+## Distribution & Deployment
+
+The project uses **Docker images as its official distribution and deployment artifacts**.
+
+The production Docker image includes:
+- The Python application and its runtime dependencies.
+- Alembic migration scripts (`alembic/`).
+- Alembic configuration (`alembic.ini`).
+
+Database migrations are executed using the dedicated Docker Compose migration service before starting or updating the API.
+
+The Python wheel is not an independent deployment artifact. It packages the application code and its configured package data, but does not include the Alembic migration directory or its root configuration file.
+
+Direct wheel-based deployment is therefore not a supported production deployment method.
+
 ## Tech Stack
 
 ![Python](https://img.shields.io/badge/Python-3.12%2B-blue.svg)
@@ -190,14 +205,8 @@ python -m pip install --upgrade pip
 # install dependencies
 python -m pip install -e ".[dev]"
 
-# apply the migration to the database
+# apply database migrations from the project root
 alembic upgrade head
-
-# build wheel artifact
-python -m build
-
-# inspect the contents of the wheel
-python -m zipfile -l dist/python_crud-1.0.0-py3-none-any.whl
 
 # run application (*)
 python -m app.main
@@ -237,6 +246,9 @@ python -m pytest --cov=app --cov-report=html
 ## Docker
 
 Docker Compose supports separate configurations for development and production.
+
+**Deployment model:** Docker is the official deployment method for this project. The API and migration service use the same application image, ensuring that the migration scripts and Alembic configuration are available during deployment.
+Database migrations must be executed through the dedicated `migrate` service before starting or updating the API.
 
 Copy the Docker environment template:
 

@@ -9,14 +9,6 @@
   - Configurar explicitamente os proxies confiáveis no Uvicorn.
   - Evitar confiar indiscriminadamente em cabeçalhos encaminhados.
 
-### 3. Implantação e distribuição
-
-
-- [ ] **PKG-01 — Completar o empacotamento do wheel.**
-  - Incluir migrations e configuração Alembic na distribuição, caso o wheel seja um artefato de implantação independente.
-  - Validar a instalação e execução das migrations a partir do pacote distribuído.
-  - Caso a distribuição seja exclusivamente via Docker, ajustar a documentação e explicitar essa decisão.
-
 ### 4. Configuração e operação
 
 - [ ] **CFG-01 — Alinhar rate limiting à decisão arquitetural.**
