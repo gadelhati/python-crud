@@ -17,7 +17,10 @@ COPY app ./app
 COPY alembic ./alembic
 COPY alembic.ini ./
 
-RUN python -m pip install --upgrade pip setuptools \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libzstd1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && python -m pip install --upgrade pip setuptools \
     && python -m pip install .
 
 FROM base AS development
