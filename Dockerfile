@@ -133,6 +133,11 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "9000", "--reload
 
 FROM base AS production
 
+# pip is required during build, but not at runtime.
+# Remove it and its vendored dependencies from the production image.
+RUN python -m pip uninstall --yes pip \
+    && python -c "import importlib.util; assert importlib.util.find_spec('pip') is None; print('pip successfully removed')"
+
 USER app
 
 EXPOSE 9000
