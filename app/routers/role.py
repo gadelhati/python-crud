@@ -8,7 +8,13 @@ from app.dependencies import AdminUser, DbSession, require_permission
 from app.enum.permission_action import EnumPermissionAction
 from app.models.user import User
 from app.schemas.base import PaginatedResponse
-from app.schemas.role import RoleRequest, RoleResponse, RoleResponseAudit, RoleUpdateRequest
+from app.schemas.role import (
+    RolePermissionsUpdateRequest,
+    RoleRequest,
+    RoleResponse,
+    RoleResponseAudit,
+    RoleUpdateRequest,
+)
 from app.services.role import ServiceRole
 
 role = APIRouter(prefix="/role", tags=["Role"])
@@ -87,12 +93,15 @@ def update(
 @role.patch("/{role_id}/permissions", response_model=RoleResponse)
 def update_permissions(
     role_id: UUID,
-    permission_ids: list[UUID],
+    request: RolePermissionsUpdateRequest,
     current_user: Annotated[User, Depends(require_permission(EnumPermissionAction.UPDATE_ROLE))],
     db: DbSession,
 ):
     return ServiceRole(db).update_permissions(
-        role_id, permission_ids, current_user_id=current_user.id
+        role_id,
+        request.permission_ids,
+        expected_version=request.version_id,
+        current_user_id=current_user.id,
     )
 
 
