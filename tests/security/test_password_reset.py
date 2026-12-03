@@ -35,11 +35,11 @@ def test_password_reset_request_returns_generic_response(
     )
 
     registered = client.post(
-        "/login/password-reset/request",
+        f"/api/v{settings.api_version}/login/password-reset/request",
         json={"email": user.email},
     )
     unregistered = client.post(
-        "/login/password-reset/request",
+        f"/api/v{settings.api_version}/login/password-reset/request",
         json={"email": "unknown@example.com"},
     )
 
@@ -83,7 +83,7 @@ def test_password_reset_changes_password_and_invalidates_old_tokens(
     )
 
     login_response = client.post(
-        "/login",
+        f"/api/v{settings.api_version}/login",
         json={
             "username": user.username,
             "password": old_password,
@@ -96,7 +96,7 @@ def test_password_reset_changes_password_and_invalidates_old_tokens(
     old_refresh_token = login_response.json()["refresh_token"]
 
     request_response = client.post(
-        "/login/password-reset/request",
+        f"/api/v{settings.api_version}/login/password-reset/request",
         json={"email": user.email},
     )
 
@@ -107,7 +107,7 @@ def test_password_reset_changes_password_and_invalidates_old_tokens(
     reset_token = query["token"][0]
 
     confirm_response = client.post(
-        "/login/password-reset/confirm",
+        f"/api/v{settings.api_version}/login/password-reset/confirm",
         json={
             "token": reset_token,
             "new_password": new_password,
@@ -122,14 +122,14 @@ def test_password_reset_changes_password_and_invalidates_old_tokens(
     assert user.auth_version == 1
 
     refresh_response = client.post(
-        "/login/refresh",
+        f"/api/v{settings.api_version}/login/refresh",
         json={"refresh_token": old_refresh_token},
     )
 
     assert refresh_response.status_code == 401
 
     access_response = client.get(
-        "/user",
+        f"/api/v{settings.api_version}/user",
         headers={"Authorization": f"Bearer {old_access_token}"},
     )
 
@@ -162,7 +162,7 @@ def test_password_reset_token_can_only_be_used_once(
     )
 
     request_response = client.post(
-        "/login/password-reset/request",
+        f"/api/v{settings.api_version}/login/password-reset/request",
         json={"email": user.email},
     )
 
@@ -171,7 +171,7 @@ def test_password_reset_token_can_only_be_used_once(
     reset_token = parse_qs(urlsplit(captured["url"]).query)["token"][0]
 
     first_response = client.post(
-        "/login/password-reset/confirm",
+        f"/api/v{settings.api_version}/login/password-reset/confirm",
         json={
             "token": reset_token,
             "new_password": "NewPassword456!",
@@ -179,7 +179,7 @@ def test_password_reset_token_can_only_be_used_once(
     )
 
     second_response = client.post(
-        "/login/password-reset/confirm",
+        f"/api/v{settings.api_version}/login/password-reset/confirm",
         json={
             "token": reset_token,
             "new_password": "AnotherPassword789!",
@@ -194,7 +194,7 @@ def test_password_reset_invalid_token_is_rejected(client: TestClient) -> None:
     """An unknown token must be rejected."""
 
     response = client.post(
-        "/login/password-reset/confirm",
+        f"/api/v{settings.api_version}/login/password-reset/confirm",
         json={
             "token": "invalid-token",
             "new_password": "NewPassword456!",
@@ -228,7 +228,7 @@ def test_password_reset_email_failure_does_not_reveal_account(
     )
 
     response = client.post(
-        "/login/password-reset/request",
+        f"/api/v{settings.api_version}/login/password-reset/request",
         json={"email": user.email},
     )
 
@@ -250,7 +250,7 @@ def test_password_reset_unknown_email_does_not_send_email(
     )
 
     response = client.post(
-        "/login/password-reset/request",
+        f"/api/v{settings.api_version}/login/password-reset/request",
         json={"email": "unknown@example.com"},
     )
 

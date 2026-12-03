@@ -1,28 +1,45 @@
 import pytest
 from fastapi import Request, status
 
+from app.config import settings
 from app.main import service_error_handler
 from app.services.base import ServiceError
 
 pytestmark = pytest.mark.integration
 
 
-def test_application_exposes_openapi_and_health(client) -> None:
+def test_application_exposes_openapi_and_versioned_health(client) -> None:
     response = client.get("/openapi.json")
     assert response.status_code == 200
-    schema = response.json()
-    assert schema["openapi"].startswith("3.")
-    assert "/health" in schema["paths"]
 
-    health = client.get("/health")
+    schema = response.json()
+    paths = schema["paths"]
+
+    assert schema["openapi"].startswith("3.")
+    assert f"/api/v{settings.api_version}/health" in paths
+    assert f"/api/v{settings.api_version}/" in paths
+
+    # Business and operational routes are exposed under API v1.
+    assert f"/api/v{settings.api_version}/login" in paths
+    assert f"/api/v{settings.api_version}/user" in paths
+    assert f"/api/v{settings.api_version}/role" in paths
+    assert f"/api/v{settings.api_version}/permission" in paths
+    assert f"/api/v{settings.api_version}/admin/init/create-first-user" in paths
+
+    health = client.get(f"/api/v{settings.api_version}/health")
     assert health.status_code == 200
     assert health.json() == {"status": "healthy"}
 
 
-def test_root_endpoint_returns_expected_payload(client) -> None:
-    response = client.get("/")
+def test_versioned_root_endpoint_returns_expected_payload(client) -> None:
+    response = client.get(f"/api/v{settings.api_version}/")
     assert response.status_code == 200
     assert response.json() == {"message": "Hello, World!"}
+
+
+def test_unversioned_endpoints_are_not_available(client) -> None:
+    assert client.get(f"/api/v{settings.api_version}").status_code == 200
+    assert client.get(f"/api/v{settings.api_version}/health").status_code == 200
 
 
 def test_service_error_handler_maps_known_codes() -> None:
@@ -44,7 +61,10 @@ def test_service_error_handler_maps_known_codes() -> None:
     request = Request({"type": "http", "headers": []})
 
     for code, expected_status in cases.items():
-        response = service_error_handler(request, ServiceError("test", code=code))
+        response = service_error_handler(
+            request,
+            ServiceError("test", code=code),
+        )
         assert response.status_code == expected_status
 
 

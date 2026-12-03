@@ -10,6 +10,8 @@ import os
 
 from locust import HttpUser, between, task
 
+from app.config import settings
+
 
 class CrudApiUser(HttpUser):
     wait_time = between(1, 3)
@@ -18,9 +20,9 @@ class CrudApiUser(HttpUser):
         username = os.environ["PERF_USERNAME"]
         password = os.environ["PERF_PASSWORD"]
         response = self.client.post(
-            "/login",
+            f"/api/v{settings.api_version}/login",
             json={"username": username, "password": password},
-            name="/login",
+            name=f"/api/v{settings.api_version}/login",
         )
         response.raise_for_status()
         self.token = response.json()["access_token"]
@@ -28,12 +30,16 @@ class CrudApiUser(HttpUser):
 
     @task(4)
     def list_users(self) -> None:
-        self.client.get("/user?page=1&limit=20", headers=self.headers, name="/user")
+        self.client.get(
+            f"/api/v{settings.api_version}/user?page=1&limit=20", headers=self.headers, name="/user"
+        )
 
     @task(2)
     def list_roles(self) -> None:
-        self.client.get("/role?page=1&limit=20", headers=self.headers, name="/role")
+        self.client.get(
+            f"/api/v{settings.api_version}/role?page=1&limit=20", headers=self.headers, name="/role"
+        )
 
     @task(1)
     def health(self) -> None:
-        self.client.get("/health", name="/health")
+        self.client.get(f"/api/v{settings.api_version}/health", name="/health")

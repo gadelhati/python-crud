@@ -1,3 +1,6 @@
+from app.config import settings
+
+
 def test_update_role_permissions_requires_version(
     client,
     auth_headers,
@@ -6,7 +9,7 @@ def test_update_role_permissions_requires_version(
     target_role = role_factory()
 
     response = client.patch(
-        f"/role/{target_role.id}/permissions",
+        f"/api/v{settings.api_version}/role/{target_role.id}/permissions",
         json={"permission_ids": []},
         headers=auth_headers,
     )
@@ -26,7 +29,7 @@ def test_update_role_permissions_with_current_version(
     target_role = role_factory()
 
     response = client.patch(
-        f"/role/{target_role.id}/permissions",
+        f"/api/v{settings.api_version}/role/{target_role.id}/permissions",
         json={
             "permission_ids": [str(permission.id)],
             "version_id": target_role.version_id,
@@ -54,7 +57,7 @@ def test_update_role_permissions_rejects_stale_version(
     original_version = target_role.version_id
 
     first_response = client.patch(
-        f"/role/{target_role.id}/permissions",
+        f"/api/v{settings.api_version}/role/{target_role.id}/permissions",
         json={
             "permission_ids": [str(permission.id)],
             "version_id": original_version,
@@ -65,7 +68,7 @@ def test_update_role_permissions_rejects_stale_version(
     assert first_response.status_code == 200, first_response.text
 
     stale_response = client.patch(
-        f"/role/{target_role.id}/permissions",
+        f"/api/v{settings.api_version}/role/{target_role.id}/permissions",
         json={
             "permission_ids": [],
             "version_id": original_version,

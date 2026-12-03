@@ -10,6 +10,7 @@ TEMPLATES_DIR = BASE_DIR / "templates"
 
 
 class Settings(BaseSettings):
+    api_version: int = 1
     host: str = "127.0.0.1"
     port: int = 9000
     root_path: str = ""

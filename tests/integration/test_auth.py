@@ -3,6 +3,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.config import settings
 from app.models.user import User
 from app.services.password import hash_password
 
@@ -14,57 +15,65 @@ def test_login_lockout_unlock_and_refresh_rotation(client, auth_headers, user_fa
 
     for _ in range(5):
         failed = client.post(
-            "/login",
+            f"/api/v{settings.api_version}/login",
             json={"username": target.username, "password": "WrongPassword123!"},
         )
         assert failed.status_code == 401
 
     locked = client.post(
-        "/login",
+        f"/api/v{settings.api_version}/login",
         json={"username": target.username, "password": "CorrectPassword123!"},
     )
     assert locked.status_code == 401
 
     # Administrative unlock is covered through the public endpoint.
-    security = client.get(f"/user/{target.id}/security", headers=auth_headers)
+    security = client.get(
+        f"/api/v{settings.api_version}/user/{target.id}/security", headers=auth_headers
+    )
     assert security.status_code == 200
     assert security.json()["is_locked"] is True
     assert security.json()["failed_attempts"] == 5
 
-    unlock = client.patch(f"/user/{target.id}/unlock", headers=auth_headers)
+    unlock = client.patch(
+        f"/api/v{settings.api_version}/user/{target.id}/unlock", headers=auth_headers
+    )
     assert unlock.status_code == 204
 
     login = client.post(
-        "/login",
+        f"/api/v{settings.api_version}/login",
         json={"username": target.username, "password": "CorrectPassword123!"},
     )
     assert login.status_code == 200
     old_refresh = login.json()["refresh_token"]
 
-    rotated = client.post("/login/refresh", json={"refresh_token": old_refresh})
+    rotated = client.post(
+        f"/api/v{settings.api_version}/login/refresh", json={"refresh_token": old_refresh}
+    )
     assert rotated.status_code == 200
     new_refresh = rotated.json()["refresh_token"]
     assert new_refresh != old_refresh
 
-    replay = client.post("/login/refresh", json={"refresh_token": old_refresh})
+    replay = client.post(
+        f"/api/v{settings.api_version}/login/refresh", json={"refresh_token": old_refresh}
+    )
     assert replay.status_code == 401
 
     logout = client.post(
-        "/login/logout",
+        f"/api/v{settings.api_version}/login/logout",
         json={"refresh_token": new_refresh},
         headers={"Authorization": f"Bearer {rotated.json()['access_token']}"},
     )
     assert logout.status_code == 204
 
     protected = client.get(
-        f"/user/{target.id}/security",
+        f"/api/v{settings.api_version}/user/{target.id}/security",
         headers={"Authorization": f"Bearer {rotated.json()['access_token']}"},
     )
     assert protected.status_code == 401
 
     assert (
         client.post(
-            "/login/refresh",
+            f"/api/v{settings.api_version}/login/refresh",
             json={"refresh_token": new_refresh},
         ).status_code
         == 401
@@ -82,7 +91,7 @@ def test_login_rejects_inactive_user(client, db_session) -> None:
     db_session.flush()
 
     response = client.post(
-        "/login",
+        f"/api/v{settings.api_version}/login",
         json={"username": user.username, "password": "CorrectPassword123!"},
     )
     assert response.status_code == 401
@@ -94,7 +103,7 @@ def test_login_does_not_extend_active_lockout(client, db_session, user_factory) 
     # Trigger the account lockout.
     for _ in range(5):
         response = client.post(
-            "/login",
+            f"/api/v{settings.api_version}/login",
             json={
                 "username": target.username,
                 "password": "WrongPassword123!",
@@ -111,7 +120,7 @@ def test_login_does_not_extend_active_lockout(client, db_session, user_factory) 
     # Repeated attempts must not extend the active lockout.
     for password in ("WrongPassword123!", "CorrectPassword123!"):
         response = client.post(
-            "/login",
+            f"/api/v{settings.api_version}/login",
             json={"username": target.username, "password": password},
         )
         assert response.status_code == 401
@@ -132,7 +141,7 @@ def test_login_resets_expired_lockout_before_counting_attempt(
     db_session.flush()
 
     response = client.post(
-        "/login",
+        f"/api/v{settings.api_version}/login",
         json={
             "username": target.username,
             "password": "WrongPassword123!",

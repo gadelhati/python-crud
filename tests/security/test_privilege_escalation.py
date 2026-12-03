@@ -2,6 +2,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.config import settings
 from app.enum.permission_action import EnumPermissionAction
 from app.models.role import Role
 from app.models.user import User
@@ -44,7 +45,7 @@ def test_non_admin_cannot_create_default_role(
     headers = authentication_headers(client, actor.username, "DelegatorPassword123!")
 
     response = client.post(
-        "/role",
+        f"/api/v{settings.api_version}/role",
         json={
             "name": f"forbidden_default_{uuid4().hex}",
             "description": "Must not become default",
@@ -70,7 +71,7 @@ def test_non_admin_cannot_grant_permission_the_actor_does_not_have(
     headers = authentication_headers(client, actor.username, "DelegatorPassword123!")
 
     response = client.post(
-        "/role",
+        f"/api/v{settings.api_version}/role",
         json={
             "name": f"privileged_role_{uuid4().hex}",
             "description": "Privilege escalation attempt",
@@ -106,7 +107,7 @@ def test_non_admin_cannot_assign_system_admin_role(
     headers = authentication_headers(client, actor.username, "DelegatorPassword123!")
     suffix = uuid4().hex
     response = client.post(
-        "/user",
+        f"/api/v{settings.api_version}/user",
         json={
             "username": f"escalation_{suffix}",
             "email": f"escalation.{suffix}@example.com",
@@ -142,7 +143,7 @@ def test_non_admin_cannot_manage_role_with_unowned_permissions(
 
     headers = authentication_headers(client, actor.username, "DelegatorPassword123!")
     response = client.put(
-        f"/role/{target_role.id}",
+        f"/api/v{settings.api_version}/role/{target_role.id}",
         json={
             "name": target_role.name,
             "description": "Attempted modification",

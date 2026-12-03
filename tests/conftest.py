@@ -18,6 +18,7 @@ from alembic import command
 # Configure the test environment before importing the application.
 from tests.config import backend
 
+from app.config import settings
 from app.database import engine, get_db
 from app.main import app
 
@@ -192,7 +193,7 @@ def auth_headers(client: TestClient, db_session: Session) -> dict[str, str]:
     db_session.flush()
 
     response = client.post(
-        "/login",
+        f"/api/v{settings.api_version}/login",
         json={"username": username, "password": password},
     )
     assert response.status_code == 200, response.text
@@ -275,7 +276,7 @@ def authentication_headers(
     password: str,
 ) -> dict[str, str]:
     response = application_client.post(
-        "/login",
+        f"/api/v{settings.api_version}/login",
         json={"username": username, "password": password},
     )
     assert response.status_code == 200, response.text

@@ -26,6 +26,13 @@ python-crud/
 │   ├── models/               # SQLAlchemy ORM models
 │   ├── repositories/         # Data access layer with soft-delete support
 │   ├── routers/              # FastAPI route handlers (admin, auth, base, user, role, permission)
+│   │   ├── admin.py          # Initial administrator bootstrap endpoints
+│   │   ├── auth.py           # Authentication and password recovery
+│   │   ├── base.py           # Root and health endpoints
+│   │   ├── permission.py     # Permission endpoints
+│   │   ├── role.py           # Role management endpoints
+│   │   ├── user.py           # User management endpoints
+│   │   └── api.py             # API router aggregation
 │   ├── schemas/              # Pydantic request/response and audit schemas
 │   ├── services/             # Business logic, password hashing, JWT, and audit services
 │   ├── config.py             # Pydantic Settings configuration (UVICORN_ prefix)
@@ -77,7 +84,7 @@ Direct wheel-based deployment is therefore not a supported production deployment
   - Rate-limited requests return `429 Too Many Requests`.
 - **RBAC & Unified Audit Trails:**
   - Granular permission synchronization (`EnumPermissionAction`) across users, roles, and permissions.
-  - Standardized audit endpoints (`GET /user/audit`, `GET /user/audit/{id}`, `GET /role/audit`, `GET /role/audit/{id}`, `GET /permission/audit`, `GET /permission/audit/{id}`) restricted to administrators (`AdminUser`), exposing `created_by`, `updated_by`, `deleted_by`, `deleted_at`, and `version_id` (including soft-deleted records).
+  - Standardized audit endpoints (`GET /api/v{settings.api_version}/user/audit`, `GET /api/v{settings.api_version}/user/audit/{id}`, `GET /api/v{settings.api_version}/role/audit`, `GET /api/v{settings.api_version}/role/audit/{id}`, `GET /api/v{settings.api_version}/permission/audit`, `GET /api/v{settings.api_version}/permission/audit/{id}`) restricted to administrators (`AdminUser`), exposing `created_by`, `updated_by`, `deleted_by`, `deleted_at`, and `version_id` (including soft-deleted records).
 - **Data Layer & Concurrency:**
   - Generic repository and service patterns (`ServiceBase` with `get_audit` and `list_audit`) built on SQLAlchemy 2.0.
   - Alembic database migrations supporting SQLite and PostgreSQL.
@@ -86,52 +93,52 @@ Direct wheel-based deployment is therefore not a supported production deployment
 ## Endpoints
 
 ### Public & Bootstrap
-- `GET /` — Root welcome response
-- `GET /health` — Lightweight health check
-- `POST /admin/init/create-first-user` — Bootstrap initial administrator account (rate-limited)
+- `GET /api/v{settings.api_version}/` — Root welcome response
+- `GET /api/v{settings.api_version}/health` — Lightweight health check
+- `POST /api/v{settings.api_version}/admin/init/create-first-user` — Bootstrap initial administrator account (rate-limited)
 
 ### Authentication
-- `POST /login` — Authenticate and issue access and refresh tokens (rate-limited)
-- `POST /login/refresh` — Rotate refresh token and issue a new token pair (rate-limited)
-- `POST /login/logout` — Revoke refresh token (requires access token)
-- `POST /login/password-reset/request` — Request a password reset link (rate-limited, returns a generic response)
-- `POST /login/password-reset/confirm` — Confirm password reset using the reset token (rate-limited)
+- `POST /api/v{settings.api_version}/login` — Authenticate and issue access and refresh tokens (rate-limited)
+- `POST /api/v{settings.api_version}/login/refresh` — Rotate refresh token and issue a new token pair (rate-limited)
+- `POST /api/v{settings.api_version}/login/logout` — Revoke refresh token (requires access token)
+- `POST /api/v{settings.api_version}/login/password-reset/request` — Request a password reset link (rate-limited, returns a generic response)
+- `POST /api/v{settings.api_version}/login/password-reset/confirm` — Confirm password reset using the reset token (rate-limited)
 
 ### Users
-- `GET /user` — List users
-- `POST /user` — Create user
-- `GET /user/{user_id}` — Get user
-- `PUT /user/{user_id}` — Update user
-- `DELETE /user/{user_id}` — Soft delete user
-- `DELETE /user/{user_id}/hard` — Permanently delete user
-- `PATCH /user/{user_id}/restore` — Restore soft-deleted user
-- `GET /user/{user_id}/security` — Get account security status (administrators only)
-- `PATCH /user/{user_id}/unlock` — Unlock user account (administrators only)
-- `PUT /user/{user_id}/roles` — Update user roles
+- `GET /api/v{settings.api_version}/user` — List users
+- `POST /api/v{settings.api_version}/user` — Create user
+- `GET /api/v{settings.api_version}/user/{user_id}` — Get user
+- `PUT /api/v{settings.api_version}/user/{user_id}` — Update user
+- `DELETE /api/v{settings.api_version}/user/{user_id}` — Soft delete user
+- `DELETE /api/v{settings.api_version}/user/{user_id}/hard` — Permanently delete user
+- `PATCH /api/v{settings.api_version}/user/{user_id}/restore` — Restore soft-deleted user
+- `GET /api/v{settings.api_version}/user/{user_id}/security` — Get account security status (administrators only)
+- `PATCH /api/v{settings.api_version}/user/{user_id}/unlock` — Unlock user account (administrators only)
+- `PUT /api/v{settings.api_version}/user/{user_id}/roles` — Update user roles
 
 ### Roles
-- `GET /role` — List roles
-- `POST /role` — Create role
-- `GET /role/defaults` — List default roles
-- `GET /role/{role_id}` — Get role
-- `PUT /role/{role_id}` — Update role
-- `PATCH /role/{role_id}/permissions` — Update role permissions
-- `DELETE /role/{role_id}` — Soft delete role
-- `DELETE /role/{role_id}/hard` — Permanently delete role
-- `PATCH /role/{role_id}/restore` — Restore soft-deleted role
+- `GET /api/v{settings.api_version}/role` — List roles
+- `POST /api/v{settings.api_version}/role` — Create role
+- `GET /api/v{settings.api_version}/role/defaults` — List default roles
+- `GET /api/v{settings.api_version}/role/{role_id}` — Get role
+- `PUT /api/v{settings.api_version}/role/{role_id}` — Update role
+- `PATCH /api/v{settings.api_version}/role/{role_id}/permissions` — Update role permissions
+- `DELETE /api/v{settings.api_version}/role/{role_id}` — Soft delete role
+- `DELETE /api/v{settings.api_version}/role/{role_id}/hard` — Permanently delete role
+- `PATCH /api/v{settings.api_version}/role/{role_id}/restore` — Restore soft-deleted role
 
 ### Permissions
 Permissions are managed through the application's permission enum and synchronization mechanism. The API exposes read-only operations and synchronization; it does not provide general permission CRUD endpoints.
 
-- `GET /permission` — List permissions
-- `GET /permission/by-action/{action}` — Get permissions by action
-- `GET /permission/{permission_id}` — Get permission
-- `POST /permission/sync` — Synchronize permissions with `EnumPermissionAction` (administrators only)
+- `GET /api/v{settings.api_version}/permission` — List permissions
+- `GET /api/v{settings.api_version}/permission/by-action/{action}` — Get permissions by action
+- `GET /api/v{settings.api_version}/permission/{permission_id}` — Get permission
+- `POST /api/v{settings.api_version}/permission/sync` — Synchronize permissions with `EnumPermissionAction` (administrators only)
 
 ### Audit Endpoints (Administrators only)
-- `GET /user/audit` and `GET /user/audit/{user_id}`
-- `GET /role/audit` and `GET /role/audit/{role_id}`
-- `GET /permission/audit` and `GET /permission/audit/{permission_id}`
+- `GET /api/v{settings.api_version}/user/audit` and `GET /user/audit/{user_id}`
+- `GET /api/v{settings.api_version}/role/audit` and `GET /role/audit/{role_id}`
+- `GET /api/v{settings.api_version}/permission/audit` and `GET /permission/audit/{permission_id}`
 Audit list endpoints support pagination through `page` and `limit` query parameters.
 
 ## Configuration
@@ -160,9 +167,9 @@ cp .env.example .env
 | `UVICORN_JWT_REFRESH_TOKEN_EXPIRE_MINUTES` | `10080` | Refresh token lifetime in minutes |
 | `UVICORN_DATABASE_URL` | *(required)* | SQLAlchemy database connection URL |
 | `UVICORN_RATE_LIMIT_STORAGE_URI` | `memory://` | SlowAPI storage backend (`memory://` or `redis://...`) |
-| `UVICORN_RATE_LIMIT_LOGIN` | `10/minute` | Rate limit for `POST /login` |
-| `UVICORN_RATE_LIMIT_REFRESH` | `10/minute` | Rate limit for `POST /login/refresh` |
-| `UVICORN_RATE_LIMIT_BOOTSTRAP` | `3/minute` | Rate limit for `POST /admin/init/create-first-user` |
+| `UVICORN_RATE_LIMIT_LOGIN` | `10/minute` | Rate limit for `POST /api/v{settings.api_version}/login` |
+| `UVICORN_RATE_LIMIT_REFRESH` | `10/minute` | Rate limit for `POST /api/v{settings.api_version}/login/refresh` |
+| `UVICORN_RATE_LIMIT_BOOTSTRAP` | `3/minute` | Rate limit for `POST /api/v{settings.api_version}/admin/init/create-first-user` |
 | `UVICORN_RATE_LIMIT_PASSWORD_RESET` | `3/minute` | Rate limit for password reset request and confirmation |
 | `UVICORN_PASSWORD_RESET_TOKEN_EXPIRE_MINUTES` | `30` | Password reset token lifetime in minutes |
 | `UVICORN_PASSWORD_RESET_URL` | `null` | Frontend URL used to construct password reset links |

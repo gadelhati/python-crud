@@ -4,6 +4,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import settings
 from app.database import SessionLocal, engine
 from app.main import app
 from app.models.user import User
@@ -35,7 +36,7 @@ def test_refresh_token_can_only_be_rotated_once(test_database) -> None:
     try:
         with TestClient(app) as client:
             login = client.post(
-                "/login",
+                f"/api/v{settings.api_version}/login",
                 json={"username": username, "password": password},
             )
             assert login.status_code == 200, login.text
@@ -44,7 +45,7 @@ def test_refresh_token_can_only_be_rotated_once(test_database) -> None:
             def rotate() -> int:
                 with TestClient(app) as worker:
                     return worker.post(
-                        "/login/refresh",
+                        f"/api/v{settings.api_version}/login/refresh",
                         json={"refresh_token": refresh_token},
                     ).status_code
 

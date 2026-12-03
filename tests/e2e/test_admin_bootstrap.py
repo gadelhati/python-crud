@@ -1,5 +1,6 @@
 import pytest
 
+from app.config import settings
 from app.models.system_state import SystemState
 
 pytestmark = pytest.mark.e2e
@@ -33,7 +34,7 @@ def test_first_admin_bootstrap_is_one_time_operation(
 
     # Act: perform the first bootstrap request.
     first = client.post(
-        "/admin/init/create-first-user",
+        f"/api/v{settings.api_version}/admin/init/create-first-user",
         json=payload,
     )
 
@@ -43,7 +44,7 @@ def test_first_admin_bootstrap_is_one_time_operation(
 
     # Act: attempt a second bootstrap request.
     second = client.post(
-        "/admin/init/create-first-user",
+        f"/api/v{settings.api_version}/admin/init/create-first-user",
         json=payload,
     )
 

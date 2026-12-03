@@ -14,12 +14,7 @@ from slowapi.errors import RateLimitExceeded
 from app.config import settings
 from app.database import SessionLocal
 from app.rate_limit import limiter
-from app.routers.admin import admin
-from app.routers.auth import auth
-from app.routers.base import base
-from app.routers.permission import permission
-from app.routers.role import role
-from app.routers.user import user
+from app.routers.api import api
 from app.services.auth import ServiceAuth
 from app.services.base import ServiceError
 from app.services.permission import ServicePermission
@@ -60,12 +55,7 @@ app.add_middleware(
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
-app.include_router(admin)
-app.include_router(base)
-app.include_router(auth)
-app.include_router(user)
-app.include_router(role)
-app.include_router(permission)
+app.include_router(api)
 
 STATUS_BY_ERROR_CODE: dict[str, int] = {
     "not_found": status.HTTP_404_NOT_FOUND,

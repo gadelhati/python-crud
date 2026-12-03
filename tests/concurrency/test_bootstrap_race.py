@@ -4,6 +4,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import settings
 from app.database import SessionLocal, engine
 from app.main import app
 from app.models.system_state import SystemState
@@ -42,7 +43,7 @@ def test_only_one_concurrent_bootstrap_request_succeeds(test_database) -> None:
         def bootstrap() -> int:
             with TestClient(app) as worker:
                 return worker.post(
-                    "/admin/init/create-first-user",
+                    f"/api/v{settings.api_version}/admin/init/create-first-user",
                     json=payload,
                 ).status_code
 

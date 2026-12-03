@@ -2,6 +2,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.config import settings
 from app.models.user import User
 from app.services.password import hash_password
 from tests.conftest import authentication_headers
@@ -24,7 +25,11 @@ def test_audit_endpoints_are_admin_only(client, auth_headers, db_session) -> Non
         "RegularPassword123!",
     )
 
-    for endpoint in ("/user/audit", "/role/audit", "/permission/audit"):
+    for endpoint in (
+        f"/api/v{settings.api_version}/user/audit",
+        f"/api/v{settings.api_version}/role/audit",
+        f"/api/v{settings.api_version}/permission/audit",
+    ):
         assert client.get(endpoint, headers=regular_headers).status_code == 403
         response = client.get(endpoint, headers=auth_headers)
         assert response.status_code == 200, response.text
@@ -40,16 +45,23 @@ def test_soft_deleted_user_remains_visible_in_audit(client, auth_headers) -> Non
         "first_name": "Audit",
         "last_name": "Target",
     }
-    created = client.post("/user", json=payload, headers=auth_headers)
+    created = client.post(f"/api/v{settings.api_version}/user", json=payload, headers=auth_headers)
     assert created.status_code == 201, created.text
     user_id = created.json()["id"]
 
     try:
-        assert client.delete(f"/user/{user_id}", headers=auth_headers).status_code == 204
-        audit = client.get(f"/user/audit/{user_id}", headers=auth_headers)
+        assert (
+            client.delete(
+                f"/api/v{settings.api_version}/user/{user_id}", headers=auth_headers
+            ).status_code
+            == 204
+        )
+        audit = client.get(
+            f"/api/v{settings.api_version}/user/audit/{user_id}", headers=auth_headers
+        )
         assert audit.status_code == 200, audit.text
         assert audit.json()["deleted_at"] is not None
         assert audit.json()["deleted_by"] is not None
         assert audit.json()["created_by"] is not None
     finally:
-        client.delete(f"/user/{user_id}/hard", headers=auth_headers)
+        client.delete(f"/api/v{settings.api_version}/user/{user_id}/hard", headers=auth_headers)

@@ -7,6 +7,7 @@ from fastapi import Depends, HTTPException, Path, status
 from fastapi.security import HTTPBearer, OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database import get_db
 from app.enum.permission_action import EnumPermissionAction
 from app.models.user import User
@@ -16,7 +17,9 @@ from app.services.token import (
     decode_access_token_claims_with_version,
 )
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/login", auto_error=False)
+oauth2_scheme = OAuth2PasswordBearer(
+    tokenUrl=f"/api/v{settings.api_version}/login", auto_error=False
+)
 DbSession = Annotated[Session, Depends(get_db)]
 
 

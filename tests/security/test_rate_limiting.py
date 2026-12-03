@@ -15,9 +15,12 @@ def test_login_rate_limit_returns_429(client) -> None:
         "password": "InvalidPassword123!",
     }
 
-    statuses = [client.post("/login", json=payload).status_code for _ in range(limit)]
+    statuses = [
+        client.post(f"/api/v{settings.api_version}/login", json=payload).status_code
+        for _ in range(limit)
+    ]
     assert all(status in {401, 429} for status in statuses)
-    assert client.post("/login", json=payload).status_code == 429
+    assert client.post(f"/api/v{settings.api_version}/login", json=payload).status_code == 429
 
 
 def test_refresh_rate_limit_returns_429(client) -> None:
@@ -25,14 +28,14 @@ def test_refresh_rate_limit_returns_429(client) -> None:
 
     for _ in range(limit):
         response = client.post(
-            "/login/refresh",
+            f"/api/v{settings.api_version}/login/refresh",
             json={"refresh_token": "not.a.valid.token"},
         )
         assert response.status_code in {401, 429}
 
     assert (
         client.post(
-            "/login/refresh",
+            f"/api/v{settings.api_version}/login/refresh",
             json={"refresh_token": "not.a.valid.token"},
         ).status_code
         == 429
@@ -55,12 +58,14 @@ def test_bootstrap_rate_limit_returns_429(client, db_session) -> None:
     }
 
     for _ in range(limit):
-        response = client.post("/admin/init/create-first-user", json=payload)
+        response = client.post(
+            f"/api/v{settings.api_version}/admin/init/create-first-user", json=payload
+        )
         assert response.status_code in {201, 409, 429}
 
     assert (
         client.post(
-            "/admin/init/create-first-user",
+            f"/api/v{settings.api_version}/admin/init/create-first-user",
             json=payload,
         ).status_code
         == 429
