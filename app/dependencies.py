@@ -1,15 +1,18 @@
-# app/dependencies.py - Dependency injection setup for FastAPI
+"""Dependency injection setup for FastAPI."""
+
 from collections.abc import Callable
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import Depends, HTTPException, Path, status
 from fastapi.security import HTTPBearer, OAuth2PasswordBearer
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
 from app.enum.permission_action import EnumPermissionAction
+from app.models.revoked_token import RevokedToken
 from app.models.user import User
 from app.repositories.user import UserRepository
 from app.services.base import ServiceError
@@ -18,12 +21,15 @@ from app.services.token import (
 )
 
 oauth2_scheme = OAuth2PasswordBearer(
-    tokenUrl=f"/api/v{settings.api_version}/login", auto_error=False
+    tokenUrl=f"/api/v{settings.api_version}/login",
+    auto_error=False,
 )
+
 DbSession = Annotated[Session, Depends(get_db)]
 
 
 def get_user_repository(db: DbSession) -> UserRepository:
+    """Provides a user repository."""
     return UserRepository(db)
 
 
@@ -31,9 +37,15 @@ UserRepo = Annotated[UserRepository, Depends(get_user_repository)]
 
 
 def get_user_or_404(user_id: UUID, repo: UserRepo) -> User:
+    """Retrieves a user or raises a not found exception."""
     user = repo.find_by_id(user_id)
+
     if user is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "User não encontrado")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User não encontrado",
+        )
+
     return user
 
 
@@ -46,6 +58,8 @@ def get_authenticated_user(
     token: Annotated[str | None, Depends(oauth2_scheme)],
     db: DbSession,
 ) -> User:
+    """Validates the access token and retrieves the authenticated user."""
+
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -53,22 +67,13 @@ def get_authenticated_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    try:
-        user_id, jti, _, token_auth_version = decode_access_token_claims_with_version(token)
+    user_id, jti, _, token_auth_version = decode_access_token_claims_with_version(token)
 
-        from sqlalchemy import select
-
-        from app.models.revoked_token import RevokedToken
-
-        if db.scalar(select(RevokedToken.jti).where(RevokedToken.jti == jti)) is not None:
-            raise ServiceError("Token has been revoked", code="invalid_token")
-
-    except ServiceError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=str(exc),
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from exc
+    if db.scalar(select(RevokedToken.jti).where(RevokedToken.jti == jti)) is not None:
+        raise ServiceError(
+            "Token has been revoked",
+            code="invalid_token",
+        )
 
     user = UserRepository(db).find_by_id(user_id)
 
@@ -86,10 +91,16 @@ AuthenticatedUser = Annotated[User, Depends(get_authenticated_user)]
 
 
 def _is_admin(user: User) -> bool:
+    """Checks whether the user has an active administrator role."""
     return any(role.name == "admin" for role in user.roles if role.deleted_at is None)
 
 
-def _has_permission(user: User, required_action: EnumPermissionAction) -> bool:
+def _has_permission(
+    user: User,
+    required_action: EnumPermissionAction,
+) -> bool:
+    """Checks whether the user has the required permission."""
+
     if _is_admin(user):
         return True
 
@@ -102,12 +113,14 @@ def _has_permission(user: User, required_action: EnumPermissionAction) -> bool:
 
 
 def require_admin(current_user: AuthenticatedUser) -> User:
-    """Allows access only to users with the 'admin' role."""
+    """Allows access only to users with the admin role."""
+
     if not _is_admin(current_user):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Acesso restrito a administradores.",
         )
+
     return current_user
 
 
@@ -115,20 +128,24 @@ def require_self_or_admin(
     user_id: Annotated[UUID, Path()],
     current_user: AuthenticatedUser,
 ) -> User:
-    """Allows access if the user owns the resource or is an admin."""
+    """Allows access if the user owns the resource or is an administrator."""
+
     if current_user.id != user_id and not _is_admin(current_user):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Você não tem permissão para modificar outro usuário.",
         )
+
     return current_user
 
 
 SelfOrAdminUser = Annotated[User, Depends(require_self_or_admin)]
 
 
-def require_permission(required_action: EnumPermissionAction) -> Callable[[User], User]:
-    """Factory dependency that validates the required permission."""
+def require_permission(
+    required_action: EnumPermissionAction,
+) -> Callable[[User], User]:
+    """Creates a dependency that validates the required permission."""
 
     def dependency(current_user: AuthenticatedUser) -> User:
         if not _has_permission(current_user, required_action):
@@ -136,6 +153,7 @@ def require_permission(required_action: EnumPermissionAction) -> Callable[[User]
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=f"Permissão necessária: {required_action.value}",
             )
+
         return current_user
 
     return dependency
@@ -150,7 +168,10 @@ def require_self_or_permission(
         user_id: Annotated[UUID, Path()],
         current_user: AuthenticatedUser,
     ) -> User:
-        if current_user.id != user_id and not _has_permission(current_user, required_action):
+        if current_user.id != user_id and not _has_permission(
+            current_user,
+            required_action,
+        ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=(
@@ -158,6 +179,7 @@ def require_self_or_permission(
                     f"{required_action.value}"
                 ),
             )
+
         return current_user
 
     return dependency

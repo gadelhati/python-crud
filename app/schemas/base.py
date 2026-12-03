@@ -59,19 +59,20 @@ class PaginatedResponse[T](DTOPagination):
 
 
 class FieldError(SchemaBase):
-    """Schema for validation error details."""
+    """Schema for individual validation errors."""
 
     field: str
-    rejected_value: Any | None
+    rejected_value: Any | None = None
     message: str
 
 
 class ResponseError(SchemaBase):
-    """Schema for error responses."""
+    """Standard schema for API error responses."""
 
     code: int
     status: str
     message: str
+    error_code: str | None = None
     validation_errors: list[FieldError] | None = None
 
 

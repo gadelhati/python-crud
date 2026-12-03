@@ -2,7 +2,7 @@ import pytest
 from fastapi import Request, status
 
 from app.config import settings
-from app.main import service_error_handler
+from app.handlers.exceptions import service_error_handler
 from app.services.base import ServiceError
 
 pytestmark = pytest.mark.integration
