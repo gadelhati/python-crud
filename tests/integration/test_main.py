@@ -16,8 +16,8 @@ def test_application_exposes_openapi_and_versioned_health(client) -> None:
     paths = schema["paths"]
 
     assert schema["openapi"].startswith("3.")
-    assert f"/api/v{settings.api_version}/health" in paths
-    assert f"/api/v{settings.api_version}/" in paths
+    assert f"/api/v{settings.api_version}/health/live" in paths
+    assert f"/api/v{settings.api_version}/health/ready" in paths
 
     # Business and operational routes are exposed under API v1.
     assert f"/api/v{settings.api_version}/login" in paths
@@ -26,9 +26,9 @@ def test_application_exposes_openapi_and_versioned_health(client) -> None:
     assert f"/api/v{settings.api_version}/permission" in paths
     assert f"/api/v{settings.api_version}/admin/init/create-first-user" in paths
 
-    health = client.get(f"/api/v{settings.api_version}/health")
+    health = client.get(f"/api/v{settings.api_version}/health/live")
     assert health.status_code == 200
-    assert health.json() == {"status": "healthy"}
+    assert health.json() == {"status": "alive"}
 
 
 def test_versioned_root_endpoint_returns_expected_payload(client) -> None:
