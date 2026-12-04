@@ -73,7 +73,7 @@ The GitHub Actions workflow runs Ruff linting, formatting verification, and the 
 
 ## Code standards
 
-- Use Python 3.12-compatible syntax and keep code compatible with the supported Python range declared in `pyproject.toml`.
+- Use Python 3.12–3.15 compatible syntax and keep code compatible with the supported Python range declared in `pyproject.toml`.
 - Follow the Ruff configuration in `pyproject.toml`; it is the source of truth for linting and formatting.
 - Add type annotations to new public functions and methods.
 - Keep HTTP routes in `app/routers/`, business rules in `app/services/`, persistence code in `app/repositories/`, and request/response models in `app/schemas/` as the application grows.
