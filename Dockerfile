@@ -113,7 +113,7 @@ COPY alembic ./alembic
 COPY alembic.ini ./
 
 RUN python -m pip install --upgrade pip setuptools \
-    && python -m pip install .
+    && python -m pip install -e ".[dev]"
 
 # ---------------------------------------------------------------------------
 # Stage 4: Development
