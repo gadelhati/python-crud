@@ -86,9 +86,7 @@ class UserRepositoryWithAudit(AuditRepositoryMixin):
         return UserRepositoryWithAudit.update_user_with_audit(db, user)
 
     @staticmethod
-    def assign_role_to_user_audit_example(
-        db: Session, user_id: UUID, role_id: UUID
-    ) -> bool:
+    def assign_role_to_user_audit_example(db: Session, user_id: UUID, role_id: UUID) -> bool:
         """Assign a role to a user with automatic audit trail.
 
         Example:
