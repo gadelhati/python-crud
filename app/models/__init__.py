@@ -1,4 +1,11 @@
 # app/models - Directory containing the representation of the entities
+from app.models.audit import (
+    PermissionAudit,
+    RoleAudit,
+    RolePermissionsAudit,
+    UserAudit,
+    UserRolesAudit,
+)
 from app.models.base import Base, EntityBase
 from app.models.join import role_permissions, user_roles
 from app.models.password_reset_token import PasswordResetToken
@@ -13,10 +20,15 @@ __all__ = [
     "EntityBase",
     "PasswordResetToken",
     "Permission",
+    "PermissionAudit",
     "RevokedToken",
     "Role",
-    "User",
-    "role_permissions",
+    "RoleAudit",
+    "RolePermissionsAudit",
     "SystemState",
+    "User",
+    "UserAudit",
+    "UserRolesAudit",
+    "role_permissions",
     "user_roles",
 ]

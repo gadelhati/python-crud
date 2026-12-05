@@ -54,7 +54,7 @@ def test_service_error_handler_maps_known_codes() -> None:
         "account_locked": status.HTTP_423_LOCKED,
         "conflict": status.HTTP_409_CONFLICT,
         "integrity_error": status.HTTP_409_CONFLICT,
-        "validation_error": status.HTTP_422_UNPROCESSABLE_CONTENT,
+        "validation_error": status.HTTP_422_UNPROCESSABLE_ENTITY,
         "invalid_operation": status.HTTP_400_BAD_REQUEST,
         "service_error": status.HTTP_500_INTERNAL_SERVER_ERROR,
     }
