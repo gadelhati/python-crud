@@ -96,50 +96,40 @@ from app.services.audit_service import AuditService
 from app.models import User, Role, Permission
 from app.enum.permission_action import EnumPermissionAction
 
+
 def setup_user_with_audit(db: Session, username: str, role_name: str):
     # 1. Criar usuário
-    user = User(
-        username=username,
-        email=f"{username}@example.com",
-        password="hashed_password"
-    )
+    user = User(username=username, email=f"{username}@example.com", password="hashed_password")
     db.add(user)
     db.flush()
-    
+
     # 2. Auditoria do usuário criado
     AuditService.audit_user(db, user)
-    
+
     # 3. Criar papel
-    role = Role(
-        name=role_name,
-        description=f"{role_name} role",
-        is_system=False
-    )
+    role = Role(name=role_name, description=f"{role_name} role", is_system=False)
     db.add(role)
     db.flush()
-    
+
     # 4. Auditoria do papel criado
     AuditService.audit_role(db, role)
-    
+
     # 5. Criar e auditar permissão
-    permission = Permission(
-        name=f"{role_name}:read",
-        action=EnumPermissionAction.READ_USER
-    )
+    permission = Permission(name=f"{role_name}:read", action=EnumPermissionAction.READ_USER)
     db.add(permission)
     db.flush()
     AuditService.audit_permission(db, permission)
-    
+
     # 6. Atribuir papel ao usuário
     user.roles.append(role)
     db.flush()
     AuditService.audit_user_role_assignment(db, user.id, role.id)
-    
+
     # 7. Atribuir permissão ao papel
     role.permissions.append(permission)
     db.flush()
     AuditService.audit_role_permission_assignment(db, role.id, permission.id)
-    
+
     db.commit()
     return user
 ```
@@ -151,24 +141,21 @@ from sqlalchemy.orm import Session
 from app.models import UserAudit, RoleAudit, PermissionAudit
 
 # Obter todo o histórico de um usuário
-user_audit_records = db.query(UserAudit).filter(
-    UserAudit.user_id == user_id
-).order_by(UserAudit.record_timestamp).all()
+user_audit_records = (
+    db.query(UserAudit)
+    .filter(UserAudit.user_id == user_id)
+    .order_by(UserAudit.record_timestamp)
+    .all()
+)
 
 # Obter um registro específico por version_id
-specific_version = db.query(UserAudit).filter(
-    UserAudit.version_id == version_id
-).first()
+specific_version = db.query(UserAudit).filter(UserAudit.version_id == version_id).first()
 
 # Obter histórico de um papel
-role_history = db.query(RoleAudit).filter(
-    RoleAudit.role_id == role_id
-).all()
+role_history = db.query(RoleAudit).filter(RoleAudit.role_id == role_id).all()
 
 # Obter histórico de atribuições usuário-papel
-user_role_history = db.query(UserRolesAudit).filter(
-    UserRolesAudit.user_id == user_id
-).all()
+user_role_history = db.query(UserRolesAudit).filter(UserRolesAudit.user_id == user_id).all()
 ```
 
 ## Estrutura de Dados de Auditoria

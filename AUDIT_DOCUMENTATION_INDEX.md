@@ -119,14 +119,15 @@ Ver: [AUDIT_SETUP_GUIDE.md](AUDIT_SETUP_GUIDE.md#integração-em-repositórios-e
 ### Como Consultar o Histórico
 ```python
 # Histórico completo
-history = db.query(UserAudit).filter(
-    UserAudit.user_id == user_id
-).order_by(UserAudit.record_timestamp.asc()).all()
+history = (
+    db.query(UserAudit)
+    .filter(UserAudit.user_id == user_id)
+    .order_by(UserAudit.record_timestamp.asc())
+    .all()
+)
 
 # Versão específica
-version = db.query(UserAudit).filter(
-    UserAudit.version_id == version_id
-).first()
+version = db.query(UserAudit).filter(UserAudit.version_id == version_id).first()
 ```
 
 Ver: [AUDIT_SETUP_GUIDE.md](AUDIT_SETUP_GUIDE.md#queries-úteis)

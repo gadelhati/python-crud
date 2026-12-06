@@ -110,9 +110,12 @@ AuditService.audit_user(db, user)
 db.commit()
 
 # 4. Consultar histórico
-audit_records = db.query(UserAudit).filter(
-    UserAudit.user_id == user.id
-).order_by(UserAudit.record_timestamp).all()
+audit_records = (
+    db.query(UserAudit)
+    .filter(UserAudit.user_id == user.id)
+    .order_by(UserAudit.record_timestamp)
+    .all()
+)
 ```
 
 ## 🚀 Próximas Etapas Recomendadas

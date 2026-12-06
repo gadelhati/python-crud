@@ -28,14 +28,15 @@ from app.models import UserAudit
 records = db.query(UserAudit).filter(UserAudit.user_id == user_id).all()
 
 # Obter versão específica
-version = db.query(UserAudit).filter(
-    UserAudit.version_id == version_id
-).first()
+version = db.query(UserAudit).filter(UserAudit.version_id == version_id).first()
 
 # Listar por timestamp
-history = db.query(UserAudit).filter(
-    UserAudit.user_id == user_id
-).order_by(UserAudit.record_timestamp.desc()).all()
+history = (
+    db.query(UserAudit)
+    .filter(UserAudit.user_id == user_id)
+    .order_by(UserAudit.record_timestamp.desc())
+    .all()
+)
 ```
 
 ## Integração em Repositórios Existentes
@@ -44,6 +45,7 @@ history = db.query(UserAudit).filter(
 ```python
 from app.repositories.audit_mixin import AuditRepositoryMixin
 from app.models import User
+
 
 class UserRepository(AuditRepositoryMixin):
     @staticmethod
@@ -91,18 +93,17 @@ db.commit()
 
 ### Histórico Completo de um Usuário
 ```python
-history = db.query(UserAudit)\
-    .filter(UserAudit.user_id == user_id)\
-    .order_by(UserAudit.record_timestamp.asc())\
+history = (
+    db.query(UserAudit)
+    .filter(UserAudit.user_id == user_id)
+    .order_by(UserAudit.record_timestamp.asc())
     .all()
+)
 ```
 
 ### Mudanças Recentes
 ```python
-recent = db.query(UserAudit)\
-    .order_by(UserAudit.record_timestamp.desc())\
-    .limit(100)\
-    .all()
+recent = db.query(UserAudit).order_by(UserAudit.record_timestamp.desc()).limit(100).all()
 ```
 
 ### Comparar Duas Versões
@@ -112,17 +113,18 @@ v2 = db.query(UserAudit).filter(UserAudit.version_id == version_id_2).first()
 
 # Campos que mudaram
 changes = {
-    k: (getattr(v1, k), getattr(v2, k))
-    for k in vars(v1) if getattr(v1, k) != getattr(v2, k)
+    k: (getattr(v1, k), getattr(v2, k)) for k in vars(v1) if getattr(v1, k) != getattr(v2, k)
 }
 ```
 
 ### Auditoria de Usuários Específicos
 ```python
-admin_changes = db.query(UserAudit)\
-    .filter(UserAudit.username == 'admin')\
-    .order_by(UserAudit.record_timestamp.desc())\
+admin_changes = (
+    db.query(UserAudit)
+    .filter(UserAudit.username == "admin")
+    .order_by(UserAudit.record_timestamp.desc())
     .all()
+)
 ```
 
 ### Mudanças por Data
@@ -130,9 +132,7 @@ admin_changes = db.query(UserAudit)\
 from datetime import datetime, timedelta
 
 yesterday = datetime.now() - timedelta(days=1)
-changes = db.query(UserAudit)\
-    .filter(UserAudit.record_timestamp >= yesterday)\
-    .all()
+changes = db.query(UserAudit).filter(UserAudit.record_timestamp >= yesterday).all()
 ```
 
 ## Testes
