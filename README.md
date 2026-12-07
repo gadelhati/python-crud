@@ -64,7 +64,7 @@ Direct wheel-based deployment is therefore not a supported production deployment
 
 ## Tech Stack
 
-![Python](https://img.shields.io/badge/Python 3.12–3.15 suportado-blue.svg)
+![Python](https://img.shields.io/badge/Python-3.12–3.15-suportado-blue.svg)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi)
 ![SQLite](https://img.shields.io/badge/SQLite-3.54.1-blue?logo=sqlite&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17.12-blue?logo=postgresql)
