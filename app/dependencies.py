@@ -25,7 +25,7 @@ oauth2_scheme = OAuth2PasswordBearer(
     auto_error=False,
 )
 
-DbSession = Annotated[Session, Depends(get_db)]
+DbSession = Annotated[Session, Depends(get_db, scope="function")]
 
 
 def get_user_repository(db: DbSession) -> UserRepository:

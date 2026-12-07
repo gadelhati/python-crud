@@ -2,8 +2,9 @@
 
 Alterações ORM de usuários, papéis, permissões e associações são registradas
 automaticamente na mesma transação da alteração. Um rollback desfaz também o
-histórico. Escritas SQL diretas e operações de atualização em massa não passam
-pelos eventos ORM e, portanto, não são auditadas.
+histórico. A transação da requisição é confirmada antes da resposta; uma falha
+na confirmação não retorna sucesso. Escritas SQL diretas e operações de
+atualização em massa não passam pelos eventos ORM e, portanto, não são auditadas.
 
 Cada registro possui uma linha central em `entity_aud`, uma implementação
 concreta de `EntityBase`, e uma linha na tabela específica: `user_aud`,
