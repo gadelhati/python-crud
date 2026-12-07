@@ -6,6 +6,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import settings
+from app.services import audit_events  # noqa: F401
 
 connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
 

@@ -1,5 +1,7 @@
 # 📚 Índice de Documentação - Sistema de Auditoria
 
+> Índice histórico. Para o funcionamento atual, consulte [a documentação de auditoria](docs/AUDIT_SYSTEM.md); os demais relatórios podem estar desatualizados.
+
 ## 🎯 Comece Aqui
 
 ### Para Iniciantes

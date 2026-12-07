@@ -1,5 +1,7 @@
 # 🎯 Implementação do Sistema de Auditoria - Relatório Final
 
+> Relatório histórico: as afirmações e estatísticas abaixo descrevem uma versão anterior e não são uma referência para o comportamento atual. Consulte [a documentação atual](docs/AUDIT_SYSTEM.md).
+
 ## Resumo
 
 Foi implementado com sucesso um **sistema completo de auditoria** para rastrear todas as mudanças nas entidades principais (`User`, `Role`, `Permission`) e suas relações many-to-many. Cada mudança é registrada com um **UUID único** (`version_id`) para identificar a versão específica.

@@ -11,7 +11,9 @@ from app.dependencies import (
     require_self_or_permission,
 )
 from app.enum.permission_action import EnumPermissionAction
+from app.models.audit import UserAudit, UserRolesAudit
 from app.models.user import User
+from app.schemas.audit import UserHistory, UserRoleHistory
 from app.schemas.base import PaginatedResponse
 from app.schemas.user import (
     UserCreateRequest,
@@ -20,9 +22,34 @@ from app.schemas.user import (
     UserRolesUpdateRequest,
     UserUpdateRequest,
 )
+from app.services.audit_service import AuditService
 from app.services.user import ServiceUser
 
 user = APIRouter(prefix="/user", tags=["User"])
+
+
+@user.get("/audit/{user_id}/history", response_model=PaginatedResponse[UserHistory])
+def user_history(
+    user_id: UUID,
+    _: AdminUser,
+    db: DbSession,
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+):
+    return AuditService.list_history(db, UserAudit, UserAudit.user_id, user_id, page, limit)
+
+
+@user.get("/audit/{user_id}/roles/history", response_model=PaginatedResponse[UserRoleHistory])
+def user_role_history(
+    user_id: UUID,
+    _: AdminUser,
+    db: DbSession,
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+):
+    return AuditService.list_history(
+        db, UserRolesAudit, UserRolesAudit.user_id, user_id, page, limit
+    )
 
 
 @user.get("/audit", response_model=PaginatedResponse[UserResponseAudit])

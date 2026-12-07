@@ -6,7 +6,9 @@ from fastapi import APIRouter, Depends, Query, status
 
 from app.dependencies import AdminUser, DbSession, require_permission
 from app.enum.permission_action import EnumPermissionAction
+from app.models.audit import RoleAudit, RolePermissionsAudit
 from app.models.user import User
+from app.schemas.audit import RoleHistory, RolePermissionHistory
 from app.schemas.base import PaginatedResponse
 from app.schemas.role import (
     RolePermissionsUpdateRequest,
@@ -15,9 +17,36 @@ from app.schemas.role import (
     RoleResponseAudit,
     RoleUpdateRequest,
 )
+from app.services.audit_service import AuditService
 from app.services.role import ServiceRole
 
 role = APIRouter(prefix="/role", tags=["Role"])
+
+
+@role.get("/audit/{role_id}/history", response_model=PaginatedResponse[RoleHistory])
+def role_history(
+    role_id: UUID,
+    _: AdminUser,
+    db: DbSession,
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+):
+    return AuditService.list_history(db, RoleAudit, RoleAudit.role_id, role_id, page, limit)
+
+
+@role.get(
+    "/audit/{role_id}/permissions/history", response_model=PaginatedResponse[RolePermissionHistory]
+)
+def role_permission_history(
+    role_id: UUID,
+    _: AdminUser,
+    db: DbSession,
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+):
+    return AuditService.list_history(
+        db, RolePermissionsAudit, RolePermissionsAudit.role_id, role_id, page, limit
+    )
 
 
 @role.get("/audit", response_model=PaginatedResponse[RoleResponseAudit])

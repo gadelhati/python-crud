@@ -85,6 +85,7 @@ Direct wheel-based deployment is therefore not a supported production deployment
 - **RBAC & Unified Audit Trails:**
   - Granular permission synchronization (`EnumPermissionAction`) across users, roles, and permissions.
   - Standardized audit endpoints (`GET /api/v{settings.api_version}/user/audit`, `GET /api/v{settings.api_version}/user/audit/{id}`, `GET /api/v{settings.api_version}/role/audit`, `GET /api/v{settings.api_version}/role/audit/{id}`, `GET /api/v{settings.api_version}/permission/audit`, `GET /api/v{settings.api_version}/permission/audit/{id}`) restricted to administrators (`AdminUser`), exposing `created_by`, `updated_by`, `deleted_by`, `deleted_at`, and `version_id` (including soft-deleted records).
+  - ORM changes to users, roles, permissions, and their assignments create transactional historical records, retained after hard deletion. Direct SQL and bulk updates are not audited.
 - **Data Layer & Concurrency:**
   - Generic repository and service patterns (`ServiceBase` with `get_audit` and `list_audit`) built on SQLAlchemy 2.0.
   - Alembic database migrations supporting SQLite and PostgreSQL.
@@ -140,6 +141,17 @@ Permissions are managed through the application's permission enum and synchroniz
 - `GET /api/v{settings.api_version}/role/audit` and `GET /role/audit/{role_id}`
 - `GET /api/v{settings.api_version}/permission/audit` and `GET /permission/audit/{permission_id}`
 Audit list endpoints support pagination through `page` and `limit` query parameters.
+
+The endpoints above expose current-state metadata. Historical versions are available at:
+
+- `GET /api/v{settings.api_version}/user/audit/{user_id}/history`
+- `GET /api/v{settings.api_version}/user/audit/{user_id}/roles/history`
+- `GET /api/v{settings.api_version}/role/audit/{role_id}/history`
+- `GET /api/v{settings.api_version}/role/audit/{role_id}/permissions/history`
+- `GET /api/v{settings.api_version}/permission/audit/{permission_id}/history`
+
+History endpoints support `page` and `limit`. New snapshots do not contain password hashes.
+See [audit documentation](docs/AUDIT_SYSTEM.md) for retention and migration limitations.
 
 ## Configuration
 

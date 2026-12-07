@@ -6,7 +6,17 @@ from app.models import PermissionAudit, RoleAudit, UserAudit
 from app.models.permission import Permission
 from app.models.role import Role
 from app.models.user import User
+from app.repositories.audit_mixin import AuditRepositoryMixin
 from app.services.audit_service import AuditService
+
+
+def test_repository_mixin_does_not_duplicate_automatic_audit(db_session: Session) -> None:
+    user = User(username="mixin_user", email="mixin@example.com", password="hashed_password")
+    AuditRepositoryMixin.create_user_with_audit(db_session, user)
+    db_session.commit()
+    records = db_session.query(UserAudit).filter(UserAudit.user_id == user.id).all()
+    assert len(records) == 1
+    assert records[0].entity_audit.operation == "create"
 
 
 def test_audit_user_creation(db_session: Session) -> None:
@@ -21,7 +31,6 @@ def test_audit_user_creation(db_session: Session) -> None:
     db_session.add(user)
     db_session.flush()
 
-    AuditService.audit_user(db_session, user)
     db_session.commit()
 
     audit_records = db_session.query(UserAudit).filter(UserAudit.user_id == user.id).all()
@@ -47,7 +56,6 @@ def test_audit_role_creation(db_session: Session) -> None:
     db_session.add(role)
     db_session.flush()
 
-    AuditService.audit_role(db_session, role)
     db_session.commit()
 
     audit_records = db_session.query(RoleAudit).filter(RoleAudit.role_id == role.id).all()
@@ -72,7 +80,6 @@ def test_audit_permission_creation(db_session: Session) -> None:
     db_session.add(permission)
     db_session.flush()
 
-    AuditService.audit_permission(db_session, permission)
     db_session.commit()
 
     audit_records = (
@@ -100,13 +107,9 @@ def test_audit_multiple_versions(db_session: Session) -> None:
     db_session.add(user)
     db_session.flush()
 
-    AuditService.audit_user(db_session, user)
-    db_session.flush()
-
     user.email = "updated@example.com"
     db_session.flush()
 
-    AuditService.audit_user(db_session, user)
     db_session.commit()
 
     audit_records = db_session.query(UserAudit).filter(UserAudit.user_id == user.id).all()

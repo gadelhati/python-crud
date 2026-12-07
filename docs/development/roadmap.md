@@ -33,9 +33,8 @@
   - Cadastro e validação de dispositivo.
   - Códigos de recuperação.
 
-- [ ] **Auditoria histórica — Avaliar histórico append-only de alterações.**
-  - Atualmente a auditoria conserva o estado atual e os metadados da última alteração.
-  - Evoluir para histórico imutável somente se houver requisito funcional, regulatório ou operacional que justifique o custo adicional.
+- [ ] **Auditoria histórica — Proteger registros contra adulteração.**
+  - O histórico ORM é preservado após a exclusão permanente, mas ainda não possui proteção contra alterações diretas no banco.
 
 - [ ] **Rate limiting distribuído.**
   - Avaliar Redis ou outro backend compartilhado caso o projeto passe a exigir múltiplas instâncias.

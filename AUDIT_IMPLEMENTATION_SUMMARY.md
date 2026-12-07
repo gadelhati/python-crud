@@ -1,5 +1,7 @@
 # Implementação do Sistema de Auditoria - Sumário Executivo
 
+> Relatório histórico: o estado e os próximos passos abaixo podem estar desatualizados. Consulte [a documentação atual](docs/AUDIT_SYSTEM.md).
+
 ## Objetivo Concluído
 
 Implementar um sistema completo de auditoria para rastrear todas as mudanças nas entidades principais (`User`, `Role`, `Permission`) e suas relações many-to-many (`user_roles`, `role_permissions`), com versionamento único via UUID.

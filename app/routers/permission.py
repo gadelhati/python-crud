@@ -6,12 +6,30 @@ from fastapi import APIRouter, Depends, Query, status
 
 from app.dependencies import AdminUser, DbSession, require_permission
 from app.enum.permission_action import EnumPermissionAction
+from app.models.audit import PermissionAudit
 from app.models.user import User
+from app.schemas.audit import PermissionHistory
 from app.schemas.base import PaginatedResponse
 from app.schemas.permission import PermissionResponse, PermissionResponseAudit
+from app.services.audit_service import AuditService
 from app.services.permission import ServicePermission
 
 permission = APIRouter(prefix="/permission", tags=["Permission"])
+
+
+@permission.get(
+    "/audit/{permission_id}/history", response_model=PaginatedResponse[PermissionHistory]
+)
+def permission_history(
+    permission_id: UUID,
+    _: AdminUser,
+    db: DbSession,
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+):
+    return AuditService.list_history(
+        db, PermissionAudit, PermissionAudit.permission_id, permission_id, page, limit
+    )
 
 
 @permission.get("/audit", response_model=PaginatedResponse[PermissionResponseAudit])

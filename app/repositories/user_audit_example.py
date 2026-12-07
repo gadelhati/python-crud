@@ -1,7 +1,6 @@
 # app/repositories/user_audit_example.py - Example repository with automatic auditing
 """
-This is an example showing how to integrate the AuditService
-into a repository to automatically audit user operations.
+This is an example showing how session events audit repository operations.
 
 In a real implementation, you would add these methods to your existing
 repository classes (e.g., UserRepository, RoleRepository, etc.)
@@ -97,8 +96,6 @@ class UserRepositoryWithAudit(AuditRepositoryMixin):
             )
             db.commit()
         """
-        from app.services.audit_service import AuditService
-
         user = db.query(User).filter(User.id == user_id).first()
         role = db.query(Role).filter(Role.id == role_id).first()
 
@@ -108,7 +105,6 @@ class UserRepositoryWithAudit(AuditRepositoryMixin):
         if role not in user.roles:
             user.roles.append(role)
             db.flush()
-            AuditService.audit_user_role_assignment(db, user_id, role_id)
             return True
 
         return False

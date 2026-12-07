@@ -1,5 +1,7 @@
 # 🚀 Guia de Setup do Sistema de Auditoria
 
+> Guia histórico: chamadas manuais ao `AuditService` podem duplicar os registros automáticos atuais. Consulte [a documentação atual](docs/AUDIT_SYSTEM.md).
+
 ## Quickstart
 
 ### 1. Aplicar as Migrations (já feito em desenvolvimento)
