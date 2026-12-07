@@ -20,11 +20,6 @@
   - Implementar limpeza periódica de tokens expirados e registros de recuperação de senha utilizados.
   - Definir política de retenção e execução da rotina.
 
-- [ ] **OPS-02 — Separar liveness e readiness.**
-  - Implementar `/health/live` para verificar o processo.
-  - Implementar `/health/ready` para verificar a disponibilidade dos recursos necessários, incluindo o PostgreSQL.
-  - Ajustar os health checks do Docker.
-
 ## In concept
 
 - [ ] **MFA — Implementar autenticação multifator.**
