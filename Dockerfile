@@ -13,7 +13,7 @@ ARG ORACLELINUX_IMAGE=oraclelinux:9-slim@sha256:2aec3940ecce6e008c59040c9e62945a
 
 FROM ${ORACLELINUX_IMAGE} AS python-builder
 
-ARG PYTHON_VERSION=3.12.16
+ARG PYTHON_VERSION=3.12
 ARG PYTHON_SHA256=abb0102e6d4ae027509bcb82327d9dd85515b44a3ba8ad538cfc5e9847029f68
 
 ENV PYTHON_PREFIX=/opt/python \
@@ -53,8 +53,6 @@ RUN curl -fsSLO \
     && make install \
     && cd / \
     && rm -rf /usr/src/*
-
-ARG PYTHON_VERSION=3.12
 
 RUN ln -sf python${PYTHON_VERSION} "${PYTHON_PREFIX}/bin/python3" \
     && ln -sf python${PYTHON_VERSION} "${PYTHON_PREFIX}/bin/python" \
