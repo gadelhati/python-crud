@@ -54,13 +54,14 @@ RUN curl -fsSLO \
     && cd / \
     && rm -rf /usr/src/*
 
-RUN ln -sf python${PYTHON_VERSION} "${PYTHON_PREFIX}/bin/python3" \
-    && ln -sf python${PYTHON_VERSION} "${PYTHON_PREFIX}/bin/python" \
-    && ln -sf pip${PYTHON_VERSION} "${PYTHON_PREFIX}/bin/pip3" \
-    && ln -sf pip${PYTHON_VERSION} "${PYTHON_PREFIX}/bin/pip" \
-    && python --version \
-    && python -c "import bz2, ctypes, lzma, readline, sqlite3, ssl, uuid, xml.etree.ElementTree; print('Python modules: OK')" \
-    && python -m pip --version
+RUN PYTHON_MM="${PYTHON_VERSION%.*}" \
+    && ln -sf "python${PYTHON_MM}" "${PYTHON_PREFIX}/bin/python3" \
+    && ln -sf "python${PYTHON_MM}" "${PYTHON_PREFIX}/bin/python" \
+    && ln -sf "pip${PYTHON_MM}" "${PYTHON_PREFIX}/bin/pip3" \
+    && ln -sf "pip${PYTHON_MM}" "${PYTHON_PREFIX}/bin/pip" \
+    && "${PYTHON_PREFIX}/bin/python" --version \
+    && "${PYTHON_PREFIX}/bin/python" -c "import bz2, ctypes, lzma, readline, sqlite3, ssl, uuid, xml.etree.ElementTree; print('Python modules: OK')" \
+    && "${PYTHON_PREFIX}/bin/python" -m pip --version
 
 # ---------------------------------------------------------------------------
 # Stage 2: Python runtime
