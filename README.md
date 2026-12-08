@@ -64,7 +64,7 @@ Direct wheel-based deployment is therefore not a supported production deployment
 
 ## Tech Stack
 
-![Python](https://img.shields.io/badge/Python-3.12.0-blue.svg)
+![Python](https://img.shields.io/badge/Python-3.12.16-blue.svg)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi)
 ![SQLite](https://img.shields.io/badge/SQLite-3.54.1-blue?logo=sqlite&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17.12-blue?logo=postgresql)
@@ -203,14 +203,14 @@ cp .env.example .env
 
 ## Local Setup & Running
 
-This project requires **Python `>=3.12,<3.16`**.
+This project requires **Python `>=3.12.16,<3.16`**.
 
 ```bash
 # create virtual environment
 # Windows PowerShell
-py -3.12 -m venv .venv
+py -3.12.16 -m venv .venv
 # Linux / macOS
-python3.12 -m venv .venv
+python3.12.16 -m venv .venv
 
 # activate virtual environment (*)
 # Windows PowerShell

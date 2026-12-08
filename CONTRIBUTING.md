@@ -4,7 +4,7 @@ Thank you for contributing to this FastAPI template. This guide describes the lo
 
 ## Prerequisites
 
-- Python 3.12, 3.13, 3.14, or 3.15
+- Python 3.12.16, 3.13, 3.14, or 3.15
 - Git
 
 ## Local setup
@@ -22,14 +22,14 @@ Create and activate a virtual environment.
 ### Windows PowerShell
 
 ```powershell
-py -3.12 -m venv .venv
+py -3.12.16 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
 ### Linux
 
 ```bash
-python3.12 -m venv .venv
+python3.12.16 -m venv .venv
 source .venv/bin/activate
 ```
 
