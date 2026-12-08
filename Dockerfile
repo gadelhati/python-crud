@@ -54,10 +54,12 @@ RUN curl -fsSLO \
     && cd / \
     && rm -rf /usr/src/*
 
-RUN ln -sf python3.13 "${PYTHON_PREFIX}/bin/python3" \
-    && ln -sf python3.13 "${PYTHON_PREFIX}/bin/python" \
-    && ln -sf pip3.13 "${PYTHON_PREFIX}/bin/pip3" \
-    && ln -sf pip3.13 "${PYTHON_PREFIX}/bin/pip" \
+ARG PYTHON_VERSION=3.12
+
+RUN ln -sf python${PYTHON_VERSION} "${PYTHON_PREFIX}/bin/python3" \
+    && ln -sf python${PYTHON_VERSION} "${PYTHON_PREFIX}/bin/python" \
+    && ln -sf pip${PYTHON_VERSION} "${PYTHON_PREFIX}/bin/pip3" \
+    && ln -sf pip${PYTHON_VERSION} "${PYTHON_PREFIX}/bin/pip" \
     && python --version \
     && python -c "import bz2, ctypes, lzma, readline, sqlite3, ssl, uuid, xml.etree.ElementTree; print('Python modules: OK')" \
     && python -m pip --version
