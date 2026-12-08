@@ -8,6 +8,10 @@
   - Verificar o tratamento de `X-Forwarded-For`.
   - Configurar explicitamente os proxies confiáveis no Uvicorn.
   - Evitar confiar indiscriminadamente em cabeçalhos encaminhados.
+- [ ] adicionar verificação de tipos no CI configurando mypy ou Pyright sobre os módulos de services, repositories e schemas.
+- [ ] configurar hooks para Ruff e verificações básicas.
+- [ ] .pre-commit-config.yaml as verificações são executadas no CI, mas ainda não existe uma barreira automatizada local antes dos commits.
+- [ ] Rate limiting
 
 ### 4. Configuração e operação
 
