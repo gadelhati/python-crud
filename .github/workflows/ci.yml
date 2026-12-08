@@ -1,4 +1,3 @@
-
 name: CI
 
 on:
@@ -95,24 +94,34 @@ jobs:
       UVICORN_DATABASE_URL: postgresql+psycopg://app:app@localhost:5432/app_test
       PYTEST_DATABASE_URL: postgresql+psycopg://app:app@localhost:5432/app_test
 
-    services:
-      postgres:
-        image: postgres:17.12@sha256:b60e90042aa6b8dbecd58e224b3e36114dbf8ad754465264c2476ad58a86e45c
-        env:
-          POSTGRES_USER: app
-          POSTGRES_PASSWORD: app
-          POSTGRES_DB: app_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U app -d app_test"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Build PostgreSQL image (Oracle Linux)
+        run: |
+          docker build \
+            --pull \
+            --file Dockerfile.postgres \
+            --tag python-crud-postgres:${{ github.sha }} \
+            .
+
+      - name: Start PostgreSQL
+        run: |
+          docker run -d --name postgres -p 5432:5432 \
+            -e POSTGRES_USER=app \
+            -e POSTGRES_PASSWORD=app \
+            -e POSTGRES_DB=app_test \
+            python-crud-postgres:${{ github.sha }}
+          for i in $(seq 1 30); do
+            if docker exec postgres pg_isready -U app -d app_test; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "PostgreSQL did not become ready in time."
+          docker logs postgres
+          exit 1
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -146,6 +155,10 @@ jobs:
 
       - name: Run tests (PostgreSQL)
         run: python -m pytest -v
+
+      - name: PostgreSQL logs
+        if: failure()
+        run: docker logs postgres
 
   docker-security:
     name: Docker Image Security
@@ -219,14 +232,37 @@ jobs:
           severity: HIGH
           ignore-unfixed: 'true'
 
-      - name: Pull PostgreSQL production image
+      - name: Build PostgreSQL image (Oracle Linux)
         run: |
-          docker pull postgres:17.12@sha256:b60e90042aa6b8dbecd58e224b3e36114dbf8ad754465264c2476ad58a86e45c
+          docker build \
+            --pull \
+            --file Dockerfile.postgres \
+            --tag python-crud-postgres:${{ github.sha }} \
+            .
+
+      - name: Diagnostic scan PostgreSQL image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: python-crud-postgres:${{ github.sha }}
+          format: json
+          output: ${{ github.workspace }}/trivy-postgres.json
+          exit-code: '0'
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          ignore-unfixed: 'false'
+
+      - name: Upload Trivy PostgreSQL diagnostic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-postgres-diagnostic
+          path: ${{ github.workspace }}/trivy-postgres.json
+          if-no-files-found: warn
 
       - name: Scan PostgreSQL image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: postgres:17.12@sha256:b60e90042aa6b8dbecd58e224b3e36114dbf8ad754465264c2476ad58a86e45c
+          image-ref: python-crud-postgres:${{ github.sha }}
           format: table
           exit-code: '1'
           vuln-type: os,library
@@ -236,10 +272,9 @@ jobs:
       - name: Scan fixable HIGH vulnerabilities in PostgreSQL image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: postgres:17.12@sha256:b60e90042aa6b8dbecd58e224b3e36114dbf8ad754465264c2476ad58a86e45c
+          image-ref: python-crud-postgres:${{ github.sha }}
           format: table
           exit-code: '1'
           vuln-type: os,library
           severity: HIGH
           ignore-unfixed: 'true'
-
