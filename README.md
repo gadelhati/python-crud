@@ -1,4 +1,16 @@
-# Python CRUD
+<div align="center">
+
+# _Python CRUD_
+
+[![GitHub stars](https://img.shields.io/github/stars/gadelhati/python-crud?style=social)](https://github.com/gadelhati/python-crud)
+[![GitHub forks](https://img.shields.io/github/forks/gadelhati/python-crud?style=social)](https://github.com/gadelhati/python-crud/fork)
+[![GitHub watchers](https://img.shields.io/github/watchers/gadelhati/python-crud?style=social)](https://github.com/gadelhati/python-crud)
+
+[![CI](https://github.com/gadelhati/python-crud/actions/workflows/ci.yml/badge.svg)](https://github.com/gadelhati/python-crud/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/gadelhati/python-crud/branch/main/graph/badge.svg)](https://codecov.io/gh/gadelhati/python-crud)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/gadelhati/python-crud/blob/main/LICENSE.md)
+
+</div>
 
 Reusable backend foundation built with FastAPI, SQLAlchemy and PostgreSQL. The project provides authentication, role-based access control, user and role management, historical auditing, database migrations and a Docker-based deployment workflow.
 
@@ -202,6 +214,10 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before proposing changes. Coding-agent i
 ## Security
 
 To report a vulnerability, follow [SECURITY.md](SECURITY.md). Do not disclose suspected vulnerabilities in public issue trackers before maintainers have had an opportunity to assess them.
+
+## DEVELOPERS
+
+> _[Gadelha TI](https://github.com/gadelhati)_ - *Research Software Engineer · Software Architect · Lead Developer*
 
 ## License
 
