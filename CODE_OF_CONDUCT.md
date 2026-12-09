@@ -1,65 +1,38 @@
-# CONTRIBUTOR CODE OF CONDUCT
+# Code of Conduct
 
-## 1. OUR PLEDGE
-We, as contributors and maintainers, pledge to make participation in our projects and community a harassment-free experience for everyone, regardless of age, body size, visible or invisible disability, ethnicity, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, religion, or sexual identity and orientation.
+## Our commitment
 
-We are committed to providing an open, welcoming, and respectful environment for all contributors, whether they are reporting issues, submitting pull requests, suggesting improvements, or simply engaging in discussions.
+Participation in this project is expected to be respectful, constructive and focused on the technical work. Contributors should help maintain an environment in which people with different backgrounds and levels of experience can collaborate safely.
 
-## 2. OUR STANDARDS
-Examples of behavior that contributes to creating a positive environment include:
+## Expected behavior
 
-- Demonstrating empathy and kindness toward others
-- Being respectful of different viewpoints and experiences
-- Giving and gracefully accepting constructive feedback
-- Taking responsibility for our mistakes and apologizing when necessary
-- Focusing on what is best for the project and the community
+- Be respectful and considerate.
+- Discuss technical disagreements using evidence and clear reasoning.
+- Accept constructive feedback.
+- Focus criticism on ideas, implementations and behavior—not on individuals.
+- Respect differing viewpoints and experience levels.
+- Keep discussions relevant to the project.
+- Protect private information and do not publish credentials or personal data.
 
-Examples of unacceptable behavior include:
+## Unacceptable behavior
 
-- The use of sexualized language or imagery, or unwelcome sexual attention or advances
-- Trolling, insulting or derogatory comments, and personal or political attacks
-- Public or private harassment
-- Publishing others’ private information, such as physical or electronic addresses, without explicit permission
-- Other conduct which could reasonably be considered inappropriate in a professional setting
-
-## 3. OUR RESPONSIBILITIES
-Project maintainers are responsible for clarifying and enforcing our standards of acceptable behavior.  
-They have the right and obligation to remove, edit, or reject comments, commits, code, wiki edits, issues, and other contributions that do not align with this Code of Conduct.  
-They may also temporarily or permanently ban any contributor for behaviors that they deem inappropriate, threatening, offensive, or harmful.
+- Harassment, intimidation, discrimination or personal attacks.
+- Insulting, threatening or deliberately humiliating contributors.
+- Publishing private information without consent.
+- Unwelcome sexual attention or other inappropriate conduct.
+- Trolling, sustained disruption or bad-faith participation.
+- Retaliation against anyone who raises a concern in good faith.
 
 ## Scope
-This Code of Conduct applies both within project spaces and in public spaces when an individual is representing the project or its community.  
-Examples include using an official project email address, posting via an official social media account, or acting as a designated representative at an online or offline event.
 
-## Enforcement
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported
-to the [repository owner](https://github.com/gadelhati) through an available
-private channel. Please avoid posting sensitive incident details publicly.
-Maintainers will review reports fairly and handle them as confidentially as possible.
+This code applies in project repositories, issue trackers, pull requests, discussions and other spaces where someone is representing or participating in the project.
 
-Specific enforcement policies may be posted separately.
+## Reporting
 
-## Enforcement Guidelines
+Report conduct concerns privately to the repository maintainer through a verified contact channel. Include relevant context and links where possible. Do not use public issue threads for sensitive reports.
 
-### 1. Correction
-__Impact:__ Use of inappropriate language or other behavior deemed unprofessional or unwelcome.  
-__Consequence:__ A private, written warning from maintainers, providing clarity around the nature of the violation and an explanation of why the behavior was inappropriate.
-
-### 2. Warning
-__Impact:__ A single incident or series of actions.  
-__Consequence:__ A warning with consequences for continued behavior. No further interaction with the involved parties is allowed until the issue is resolved.
-
-### 3. Temporary Ban
-__Impact:__ A serious violation of community standards, including sustained inappropriate behavior.  
-__Consequence:__ A temporary ban from any form of interaction or public communication with the community for a specified period.
-
-### 4. Permanent Ban
-__Impact:__ Demonstrating a pattern of violation or harassment.  
-__Consequence:__ A permanent ban from any sort of public interaction within the project community.
+Reports will be reviewed with discretion. The maintainer may remove content, restrict participation or take other proportionate action when necessary.
 
 ## Attribution
 
-This Code of Conduct is adapted from the [Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).  
-For answers to common questions, see the [Contributor Covenant FAQ](https://www.contributor-covenant.org/faq).
-
-*Maintained by [gadelhati](https://github.com/gadelhati) for the Python CRUD community.*
+This document is informed by common open-source community standards and is intended to provide project-specific expectations. It is not legal advice.

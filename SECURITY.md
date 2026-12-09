@@ -1,62 +1,63 @@
-# Security Policy
+# Security policy
+
+## Supported versions
+
+Security fixes are developed against the current default branch. If a release or maintained branch is explicitly designated by the project, its support status should be documented here.
 
 ## Reporting a vulnerability
 
-Please do not disclose vulnerabilities through public issues, pull requests,
-or discussions. If private vulnerability reporting is enabled, use the
-repository's [security advisories page](https://github.com/gadelhati/python-crud/security/advisories)
-and select **Report a vulnerability**. If that option is unavailable, contact
-the [repository owner](https://github.com/gadelhati) through an available
-private channel before sharing sensitive details.
+Do not report suspected vulnerabilities through public issues or discussions.
 
-Include a description of the issue, affected versions or configuration,
-steps to reproduce, and potential impact. Do not include production credentials,
-tokens, or personal data. Coordinate disclosure with the maintainers.
+Use GitHub's private vulnerability reporting feature for this repository, when available. Include:
 
-## Security controls
+- A concise description of the vulnerability.
+- Affected component, endpoint or configuration.
+- Preconditions and impact.
+- Reproduction steps or a proof of concept that does not access third-party data.
+- Suggested mitigation, if known.
 
-- Authentication uses signed JWT access and refresh tokens, with refresh
-  rotation and database-backed revocation. Protected routes validate the
-  account and its session version.
-- Authorization uses roles and permissions; audit endpoints are restricted to
-  administrators.
-- Passwords are hashed with PBKDF2-HMAC-SHA256 and random salts. Login lockout
-  and rate limits help mitigate abuse. Password reset requests return a generic
-  response.
-- Sensitive endpoints use SlowAPI rate limits. The default in-memory storage
-  is process-local; configure shared storage such as Redis for deployments with
-  multiple API instances.
-- ORM changes to users, roles, permissions, and assignments create historical
-  audit records. Direct SQL and bulk updates are not audited; see
-  [audit documentation](docs/AUDIT_SYSTEM.md) for limitations.
+Do not include real credentials, personal data or production secrets in a report.
 
-## Deployment and configuration
+If private reporting is unavailable, contact the repository maintainer privately through a verified channel listed in the maintainer's GitHub profile. Avoid public disclosure until a coordinated response has been agreed.
 
-- Set strong, distinct `UVICORN_JWT_SECRET_KEY` and
-  `UVICORN_JWT_REFRESH_SECRET_KEY` values, each at least 32 characters.
-  Store secrets in environment variables or a secrets manager; do not commit
-  `.env` files or credentials.
-- Use HTTPS for external traffic and password reset links. Restrict CORS origins
-  and database access to what the deployment requires.
-- Configure SMTP securely for password recovery. SMTP authentication requires
-  SSL/TLS or STARTTLS.
-- Protect or disable API documentation in production as appropriate, and
-  review administrator bootstrap access.
-- Avoid logging passwords, tokens, reset links, and other secrets. Review
-  [PRODUCTION_HARDENING.md](PRODUCTION_HARDENING.md) for the deployment checklist.
+## Application security controls
 
-## Dependency and quality checks
+The implementation includes the following security-related mechanisms:
 
-Dependencies and supported Python versions are declared in
-[pyproject.toml](pyproject.toml). Install the development dependencies as
-described in [CONTRIBUTING.md](CONTRIBUTING.md), then run:
+- JWT access and refresh tokens with separate signing secrets.
+- Refresh-token rotation and database-backed revocation.
+- Account lockout after repeated failed login attempts.
+- Password-reset tokens with limited validity and one-time use.
+- RBAC enforcement for protected operations.
+- Configurable CORS.
+- Rate limiting for sensitive endpoints.
+- Centralized error responses that avoid returning internal stack traces.
+- Historical audit records for ORM-managed changes to supported entities and relationships.
+- Readiness checks for database connectivity and migration alignment.
 
-```bash
-python -m pip_audit
-python -m ruff check .
-python -m ruff format --check .
-python -m pytest -v
-```
+The presence of a mechanism does not by itself establish that a deployment is secure. Values, proxy trust, network exposure, secrets, database permissions and operational controls must be configured for the target environment.
 
-The CI workflow also scans container images with Trivy. Review and update
-dependencies and images regularly, and investigate reported vulnerabilities.
+## Deployment requirements
+
+- Use unique, high-entropy access-token and refresh-token secrets; they must differ.
+- Store secrets outside the repository and restrict access to them.
+- Use HTTPS for external traffic.
+- Restrict direct access to the application and database ports.
+- Use a dedicated database account with only the privileges required by the application.
+- Keep database backups and periodically test restoration.
+- Disable or restrict interactive API documentation where operational policy requires it.
+- Use a shared rate-limit backend when multiple API instances must enforce a common limit.
+- Do not trust forwarded client-IP headers unless they originate from explicitly trusted proxies.
+- Do not expose passwords, hashes, tokens, reset links or credentials in logs or audit responses.
+
+See [Production hardening](docs/PRODUCTION_HARDENING.md) for the deployment checklist.
+
+## Audit limitations
+
+Audit records are created for ORM-managed changes to supported entities and relationships. Raw SQL and bulk updates that bypass ORM events are not captured. The audit tables are not protected against a database administrator or direct database modification. Define independent access controls, retention, backup and tamper-detection measures where required.
+
+Historical records created by older versions may contain fields that are no longer included in new snapshots. The API history endpoints do not return password fields; legacy data should nevertheless be assessed and remediated according to the deployment's data-handling policy.
+
+## Disclosure and response
+
+The maintainer should acknowledge a private report, assess severity and affected versions, prepare a fix or mitigation, and coordinate disclosure with the reporter. Do not promise a fixed response time unless the project publishes a service-level commitment.

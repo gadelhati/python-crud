@@ -1,54 +1,44 @@
-# Contributing to python-crud
+# Contributing
 
-Thank you for contributing to this FastAPI template. This guide describes the local setup, quality checks, and pull request expectations.
+Thank you for considering a contribution to Python CRUD. This guide describes the expected development and review workflow.
 
-## Prerequisites
+## Before starting
 
-- Python 3.12.16, 3.13, 3.14, or 3.15
-- Git
+- Review [README.md](README.md) for setup and project capabilities.
+- Review [ARCHITECTURE_OVERVIEW.md](ARCHITECTURE_OVERVIEW.md) before changing cross-layer behavior.
+- Check the roadmap and existing issues to avoid duplicating work.
+- For security concerns, follow [SECURITY.md](SECURITY.md) rather than opening a public issue.
 
-## Local setup
+## Development setup
 
-Fork the repository and create a branch from `main`:
-
-```bash
-git checkout main
-git pull origin main
-git checkout -b feat/short-description
-```
-
-Create and activate a virtual environment.
-
-### Windows PowerShell
-
-```powershell
-py -3.12.16 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-```
-
-### Linux
+Use a supported Python version (`>=3.12,<3.16`).
 
 ```bash
-python3.12.16 -m venv .venv
-source .venv/bin/activate
+python -m venv .venv
 ```
 
-Install the project and its development dependencies:
+Activate the environment, then install:
 
 ```bash
 python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 ```
 
-Run the application:
+Configure `.env` using `.env.example`. PostgreSQL is required for tests that depend on PostgreSQL-specific behavior.
 
-```bash
-python -m app.main
-```
+## Code standards
 
-## Quality checks
+- Follow Ruff configuration in `pyproject.toml`.
+- Add type annotations to new public functions and methods.
+- Keep routers, services, repositories, schemas and models within their established responsibilities.
+- Add or update tests for behavior changes.
+- Use Alembic migrations for schema changes.
+- Avoid unrelated refactoring and unnecessary dependencies.
+- Update relevant documentation when externally observable behavior changes.
 
-Run every command below before opening a pull request:
+## Validation
+
+Run before submitting:
 
 ```bash
 python -m ruff check .
@@ -56,76 +46,27 @@ python -m ruff format --check .
 python -m pytest -v
 ```
 
-To automatically fix lint and formatting issues:
+Run PostgreSQL-specific tests against PostgreSQL. Do not treat a successful SQLite test as evidence of PostgreSQL transaction or locking behavior.
 
-```bash
-python -m ruff check . --fix
-python -m ruff format .
-```
+## Branches and commits
 
-To inspect test coverage:
-
-```bash
-python -m pytest --cov=app --cov-report=term-missing
-```
-
-The GitHub Actions workflow runs Ruff linting, formatting verification, and the test suite for each push and pull request.
-
-## Code standards
-
-- Use Python 3.12–3.15 compatible syntax and keep code compatible with the supported Python range declared in `pyproject.toml`.
-- Follow the Ruff configuration in `pyproject.toml`; it is the source of truth for linting and formatting.
-- Add type annotations to new public functions and methods.
-- Keep HTTP routes in `app/routers/`, business rules in `app/services/`, persistence code in `app/repositories/`, and request/response models in `app/schemas/` as the application grows.
-- Add or update tests for every behavior change.
-- Update the README and relevant documentation when public behavior, configuration, or setup instructions change.
-
-## Commit conventions
-
-Use Conventional Commits:
+Create a focused branch from the current default branch. Use Conventional Commit messages:
 
 ```text
-<type>(<scope>): <description>
+<type>(<scope>): <short description>
 ```
 
-| Type | Use |
-|---|---|
-| `feat` | New functionality |
-| `fix` | Bug fix |
-| `docs` | Documentation change |
-| `style` | Formatting-only change |
-| `refactor` | Code restructuring without behavior changes |
-| `perf` | Performance improvement |
-| `test` | Test creation or update |
-| `build` | Dependency or packaging change |
-| `ci` | Continuous integration change |
-| `chore` | Other maintenance work |
-
-Examples:
-
-```text
-feat(health): add readiness endpoint
-fix(config): read the application port from the environment
-test(api): cover invalid health response
-ci(quality): run Ruff checks
-```
+Common types include `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci` and `chore`.
 
 ## Pull requests
 
-Before opening a pull request:
+A pull request should:
 
-1. Rebase or merge the current `main` branch into your feature branch.
-2. Verify that linting, formatting, and tests pass locally.
-3. Describe the behavior change and how you validated it.
-4. Link related issues, when applicable.
-5. Keep the pull request focused; avoid unrelated formatting or refactors.
+1. Explain the problem and the intended change.
+2. Describe externally visible behavior changes.
+3. Link related issues where applicable.
+4. List validation commands and their actual results.
+5. Identify migration, configuration or security implications.
+6. Avoid unrelated changes.
 
-Maintainers may request changes before approving a pull request.
-
-## Suggesting features
-
-Feature requests should include:
-
-- The use case and expected benefit.
-- Acceptance criteria describing the desired behavior.
-- Any relevant API, configuration, or compatibility considerations.
+Keep changes focused so they can be reviewed independently.

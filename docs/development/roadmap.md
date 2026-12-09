@@ -1,67 +1,49 @@
-# Roadmap
+# Development roadmap
+
+This document tracks known development work. It is not a statement that planned items are already implemented. Update status only after implementation and relevant validation.
 
 ## In development
 
-### 1. Segurança e autenticação
+### Security and request identity
 
-- [ ] **SEC-02 — Validar identificação do IP real atrás do proxy.**
-  - Verificar o tratamento de `X-Forwarded-For`.
-  - Configurar explicitamente os proxies confiáveis no Uvicorn.
-  - Evitar confiar indiscriminadamente em cabeçalhos encaminhados.
-- [ ] adicionar verificação de tipos no CI configurando mypy ou Pyright sobre os módulos de services, repositories e schemas.
-- [ ] configurar hooks para Ruff e verificações básicas.
-- [ ] .pre-commit-config.yaml as verificações são executadas no CI, mas ainda não existe uma barreira automatizada local antes dos commits.
-- [ ] Rate limiting
+- [ ] **SEC-02 — Validate client IP handling behind reverse proxies.**
+  - Review `X-Forwarded-For` handling.
+  - Configure trusted proxies explicitly.
+  - Do not trust arbitrary forwarded headers.
 
-### 4. Configuração e operação
+### Code quality
 
-- [ ] **CFG-01 — Alinhar rate limiting à decisão arquitetural.**
-  - Restringir rate limiting ao endpoint de login.
-  - Remover configurações e decorators dos demais endpoints.
-  - Documentar que o backend padrão `memory://` é local ao processo e não compartilhado entre instâncias.
+- [ ] Evaluate static type checking for services, repositories and schemas.
+- [ ] Consider local pre-commit hooks for checks already enforced by CI.
 
-- [ ] **OPS-01 — Melhorar a manutenção de tokens.**
-  - Implementar limpeza periódica de tokens expirados e registros de recuperação de senha utilizados.
-  - Definir política de retenção e execução da rotina.
+## Operational improvements
+
+- [ ] **OPS-01 — Define cleanup for expired security records.**
+  - Review retention and cleanup of expired revoked tokens and consumed password-reset records.
+  - Define scheduling, observability and failure handling before implementation.
+
+- [ ] Revisit rate-limit configuration if the supported deployment model changes.
+  - The current in-memory backend is process-local.
+  - A shared backend is required for consistent limits across multiple instances.
 
 ## In concept
 
-- [ ] **MFA — Implementar autenticação multifator.**
-  - Aplicativo autenticador.
-  - TOTP.
-  - Cadastro e validação de dispositivo.
-  - Códigos de recuperação.
-
-- [ ] **Auditoria histórica — Proteger registros contra adulteração.**
-  - O histórico ORM é preservado após a exclusão permanente, mas ainda não possui proteção contra alterações diretas no banco.
-
-- [ ] **Rate limiting distribuído.**
-  - Avaliar Redis ou outro backend compartilhado caso o projeto passe a exigir múltiplas instâncias.
-  - Não constitui requisito para a configuração padrão de instância única.
-
-- [ ] **Bootstrap administrativo — Revisar o fluxo de inicialização do primeiro administrador.**
-  - O endpoint de bootstrap permite criar o primeiro administrador quando o banco está vazio.
-  - Sua utilização é uma decisão estratégica de implantação.
-  - Manter controles de uso único e proteção contra inicialização indevida.
+- [ ] **MFA:** evaluate TOTP enrollment, verification, recovery codes and device lifecycle.
+- [ ] **Audit integrity:** evaluate protections against direct database modification and define retention requirements.
+- [ ] **Bootstrap lifecycle:** review operational controls for the first-administrator endpoint in each deployment model.
 
 ## Completed
 
-- [x] **TEST-01 — Adicionar CI com PostgreSQL.**
-  - Job dedicado com PostgreSQL 17.
-  - Validação explícita do backend de testes.
-  - Execução das migrations e testes no PostgreSQL.
-  - Proteção contra operações destrutivas em bancos não autorizados.
+- [x] PostgreSQL-backed CI validation and explicit database backend checks.
+- [x] Access and refresh token revocation on logout.
+- [x] N+1 query improvements in user listing.
+- [x] Review of migration behavior and destructive downgrade safeguards.
+- [x] Separate required refresh-token secret.
+- [x] `auth_version` validation for session invalidation.
+- [x] RBAC delegation checks for soft-deleted roles.
+- [x] Password-reset token persistence and validation.
+- [x] Liveness and readiness endpoints with database and migration checks.
 
-- [x] **AUD-01 — Revogar access e refresh tokens no logout.**
+## Maintenance rule
 
-- [x] **AUD-06 — Corrigir consultas N+1 na listagem de usuários.**
-
-- [x] **AUD-08 — Corrigir documentação sobre migrations destrutivas.**
-
-- [x] **AUD-09 — Tornar obrigatório o secret de refresh token e distingui-lo do secret de access token.**
-
-- [x] **JWT — Tornar obrigatório o claim `auth_version` e utilizá-lo na invalidação de sessões.**
-
-- [x] **RBAC — Corrigir política de delegação considerando roles excluídas logicamente.**
-
-- [x] **Password Reset — Implementar persistência e validação de tokens de recuperação de senha.**
+Every roadmap item should describe an observable outcome, not a vague aspiration. Remove completed items only when their implementation and validation are reflected in the code, tests and release history. Reassess items when architecture or operational requirements change.

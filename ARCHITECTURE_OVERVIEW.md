@@ -1,69 +1,127 @@
-# Architecture Overview
+# Architecture overview
 
-Python CRUD is a FastAPI application providing authentication, authorization,
-and user and role management. It uses a layered design to separate HTTP
-handling, business rules, and persistence.
+## 1. Purpose
 
-## Application structure
+Python CRUD is a modular HTTP backend built with FastAPI. It centralizes common application capabilities—identity, authorization, persistence, auditing and operational checks—so that domain-specific services can be added without duplicating foundational mechanisms.
 
-| Path | Responsibility |
+The architecture uses explicit layers. HTTP handling, business rules and persistence are kept separate to make responsibilities testable and changes easier to review.
+
+## 2. Runtime composition
+
+```mermaid
+flowchart TD
+    Client[HTTP client] --> API[FastAPI application]
+    API --> MW[CORS middleware]
+    MW --> Router[Versioned API router]
+    Router --> Dependencies[Authentication and authorization dependencies]
+    Router --> Services[Application services]
+    Services --> Repositories[Repositories]
+    Repositories --> ORM[SQLAlchemy models]
+    ORM --> DB[(PostgreSQL)]
+    API --> Handlers[Centralized exception handlers]
+    API --> Health[Health endpoints]
+    Services --> Audit[Audit event recording]
+    Audit --> DB
+    Migrations[Alembic] --> DB
+```
+
+The diagram describes logical responsibilities, not a strict call sequence for every endpoint. Exception handlers and middleware wrap request processing.
+
+## 3. Application entry point
+
+`app/main.py` creates the FastAPI application, configures its lifespan, registers middleware and exception handlers, and includes the API router.
+
+During startup, the application synchronizes permission records with the permission-action enum and removes expired token records. Startup fails if this synchronization cannot complete, rather than silently running with incomplete authorization data.
+
+Database schema creation and evolution are managed by Alembic. The application does not use `create_all()` as a substitute for migrations.
+
+## 4. API composition and versioning
+
+`app/routers/api.py` composes the routers under `/api/v{settings.api_version}`. The version is provided by application settings, whose environment prefix is `UVICORN_`.
+
+The router modules are organized by responsibility:
+
+| Module | Responsibility |
 |---|---|
-| `app/main.py` | Application creation, lifespan, middleware, exception handlers, and router registration |
-| `app/routers/` | Versioned HTTP routes for health, bootstrap, authentication, users, roles, permissions, and audit |
-| `app/schemas/` | Pydantic request, response, and audit schemas |
-| `app/services/` | Business logic, authentication, tokens, password recovery, and audit events |
-| `app/repositories/` | Database access and reusable persistence operations |
-| `app/models/` | SQLAlchemy models, relationships, and audit records |
-| `app/dependencies.py` | Database sessions and authentication and authorization dependencies |
-| `app/config.py` | Validated settings loaded from the environment or `.env` |
-| `app/rate_limit.py` | Shared SlowAPI limiter configuration |
-| `app/enum/`, `app/validations/` | Permission actions and domain validation |
-| `alembic/` | Database migration scripts |
-| `tests/` | Automated tests |
+| `admin.py` | Initial administrator bootstrap |
+| `auth.py` | Login, token refresh, logout and password recovery |
+| `base.py` | Root response and health checks |
+| `user.py` | User operations and user audit queries |
+| `role.py` | Role operations and role audit queries |
+| `permission.py` | Permission lookup, synchronization and audit queries |
 
-## Request and startup flow
+The OpenAPI schema, when enabled, defines the detailed request and response contract.
 
-1. `app/main.py` creates the FastAPI application and registers the API router.
-   `app/routers/api.py` groups routes under `/api/v{settings.api_version}`.
-2. FastAPI validates request data with schemas and resolves dependencies,
-   including database sessions and, where required, authentication and permissions.
-3. Routers call services, which apply business rules and use repositories and
-   SQLAlchemy models for persistence. Database sessions commit on success and
-   roll back on errors.
-4. Responses are returned through the route's declared schemas or exception
-   handlers.
+## 5. Application layers
 
-At startup, the application synchronizes permissions with
-`EnumPermissionAction` and purges expired tokens. Database schema changes are
-managed separately with Alembic; apply migrations before starting the API.
-The health endpoint is a lightweight liveness check, not a database readiness
-check.
+### Routers
 
-## Cross-cutting concerns
+Routers translate HTTP requests into application operations. They handle path and query parameters, request schemas, response schemas and HTTP-level concerns. Business rules should not be duplicated across route handlers.
 
-- **Security:** JWT access and refresh tokens, token revocation and rotation,
-  account lockout, and role-based permissions protect applicable routes.
-  Audit endpoints are restricted to administrators.
-- **Rate limiting:** SlowAPI limits sensitive endpoints. The default in-memory
-  store is process-local; use Redis to share rate-limit state across instances.
-- **Persistence and audit:** SQLAlchemy supports SQLite and PostgreSQL. The
-  application supports soft deletion and optimistic locking, and records
-  historical ORM changes to users, roles, permissions, and assignments.
-  Direct SQL and bulk updates are not audited.
-- **Configuration:** `pydantic-settings` reads `UVICORN_`-prefixed settings.
-  JWT signing secrets are required, must be distinct, and must each contain at
-  least 32 characters.
+### Dependencies
 
-## Technologies and deployment
+`app/dependencies.py` provides reusable request dependencies, including database sessions and authentication/authorization context. Protected operations must enforce authorization on the server, regardless of any client-side restrictions.
 
-The project supports Python `>=3.12,<3.16` and uses FastAPI, Pydantic,
-SQLAlchemy, Alembic, SlowAPI, and Uvicorn. Dependencies are declared in
-`pyproject.toml`; pytest and Ruff support testing and quality checks.
+### Services
 
-Docker images are the supported production deployment artifacts. The API and
-the dedicated migration service use the same application image; migrations
-must run before starting or updating the API.
+Services implement use cases and business rules. They coordinate repositories, validate domain constraints and manage application-level operations such as authentication, token lifecycle, password recovery, permissions and auditing.
 
-See [README.md](README.md) for setup, configuration, endpoints, and deployment,
-[docs/AUDIT_SYSTEM.md](docs/AUDIT_SYSTEM.md) for audit details, and
-[SECURITY.md](SECURITY.md) for security practices and vulnerability reporting.
+### Repositories
+
+Repositories encapsulate SQLAlchemy persistence operations. They provide a consistent place for entity retrieval, filtering, soft-delete behavior and database-specific handling.
+
+### Models and schemas
+
+`app/models/` contains persistence mappings. `app/schemas/` contains validated API input and output structures. Persistence models should not be exposed directly as public API contracts.
+
+### Exception handlers
+
+`app/handlers/exceptions.py` maps service errors, HTTP errors, request validation failures, rate-limit violations and unexpected exceptions to a consistent response structure. Unexpected failures are logged without returning stack traces to clients.
+
+## 6. Persistence and transaction boundaries
+
+SQLAlchemy manages database access. Alembic manages schema versions.
+
+Operations that modify related data should use a transaction so that either all required changes commit or none do. Historical audit events for ORM-managed entity changes are recorded in the same transaction as the corresponding change. A rollback therefore also rolls back its audit records.
+
+The supported production database is PostgreSQL. SQLite is useful for selected isolated tests, but database-specific behavior—especially locking, constraints and transaction semantics—must be tested with PostgreSQL.
+
+## 7. Identity and authorization
+
+Authentication uses JWT access and refresh tokens signed with separate secrets. Refresh tokens are rotated and tracked so that revoked or reused refresh tokens can be rejected. Account security state and `auth_version` support invalidation of previously issued sessions.
+
+Authorization uses role-based access control (RBAC). Roles aggregate granular permissions; permission actions are defined by the application's enum and synchronized during startup. Administrative operations and audit endpoints require the appropriate server-side authorization.
+
+The bootstrap endpoint exists to create the first administrator when no administrator has yet been established. Its exposure and availability must be considered explicitly during deployment.
+
+## 8. Historical auditing
+
+Changes to users, roles, permissions and their many-to-many assignments are captured in historical tables through ORM events. A central `entity_aud` record identifies the entity type, operation and actor where available. Entity-specific audit rows store the corresponding historical state.
+
+Audit records are committed atomically with the originating ORM operation and remain after permanent deletion of the original entity. Direct SQL and bulk operations that bypass ORM events are not captured. The audit store is not tamper-proof against direct database modification.
+
+See [Audit system](docs/AUDIT_SYSTEM.md) for the data model, query endpoints, migration behavior and limitations.
+
+## 9. Health and operational behavior
+
+The liveness endpoint reports whether the process responds. The readiness endpoint verifies database connectivity and migration alignment before the instance receives traffic. These checks answer different operational questions and should not be treated as interchangeable.
+
+Rate limiting uses SlowAPI. The default `memory://` storage is process-local; it does not coordinate limits across multiple application instances. A shared backend such as Redis is required if distributed rate-limit state becomes an operational requirement.
+
+## 10. Deployment model
+
+Docker images are the supported production deployment artifact. Docker Compose defines the API, database and migration workflow. The migration service runs Alembic using the same application image before the API is started or updated.
+
+TLS termination, host firewall, operating-system hardening and Docker Engine hardening belong to the deployment infrastructure. The application should be deployed behind the approved network boundary and should not expose its database publicly.
+
+## 11. Architectural constraints
+
+- Keep HTTP concerns in routers and business rules in services.
+- Keep database access in repositories or explicit persistence services.
+- Use Pydantic schemas for external contracts.
+- Use Alembic for schema changes.
+- Keep audit events in the same transaction as the ORM operation they describe.
+- Do not claim complete audit coverage for raw SQL or bulk updates.
+- Do not assume in-memory rate limiting is shared between instances.
+- Validate PostgreSQL behavior against PostgreSQL.
+- Do not introduce abstractions without a concrete maintenance or correctness benefit.
