@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     password_reset_token_expire_minutes: int = Field(default=30, gt=0)
     password_reset_url: str | None = None
 
+    # Email confirmation
+    email_confirmation_url: str | None = None
+    email_confirmation_token_expire_minutes: int = Field(default=24 * 60, gt=0)
+
     # SMTP
     smtp_host: str | None = None
     smtp_port: int = Field(default=587, gt=0, le=65535)
@@ -45,6 +49,7 @@ class Settings(BaseSettings):
     rate_limit_refresh: str = "10/minute"
     rate_limit_bootstrap: str = "3/minute"
     rate_limit_password_reset: str = "3/minute"
+    rate_limit_email_confirmation: str = "3/minute"
 
     # CORS
     cors_allow_origins: list[str] = Field(default_factory=list)

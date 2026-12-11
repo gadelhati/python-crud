@@ -77,7 +77,12 @@ def get_authenticated_user(
 
     user = UserRepository(db).find_by_id(user_id)
 
-    if user is None or not user.is_active or user.auth_version != token_auth_version:
+    if (
+        user is None
+        or not user.is_active
+        or not user.is_verified
+        or user.auth_version != token_auth_version
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Usuário inativo ou sessão inválida.",

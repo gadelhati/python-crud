@@ -5,9 +5,10 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from app.models.email_verification_token import EmailVerificationToken
 from app.models.role import Role
 from app.models.system_state import SystemState
 from app.models.user import User
@@ -92,6 +93,15 @@ class ServiceUser(ServiceBase[User, UserCreateRequest, UserUpdateRequest, UserRe
             and self.users.find_by_email(data["email"], include_deleted=True) is not None
         ):
             raise ServiceError("Email already registered", code="conflict")
+
+        if "email" in data and data["email"] != user.email:
+            user.is_verified = False
+            user.auth_version += 1
+            token = self.db.scalar(
+                select(EmailVerificationToken).where(EmailVerificationToken.user_id == user.id)
+            )
+            if token is not None:
+                token.used_at = datetime.now(UTC)
 
         # Invalidate existing tokens when account status changes.
         if "is_active" in data and data["is_active"] != user.is_active:

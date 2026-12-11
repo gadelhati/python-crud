@@ -7,6 +7,7 @@ from app.models.audit import (
     UserRolesAudit,
 )
 from app.models.base import Base, EntityBase
+from app.models.email_verification_token import EmailVerificationToken
 from app.models.join import role_permissions, user_roles
 from app.models.password_reset_token import PasswordResetToken
 from app.models.permission import Permission
@@ -18,6 +19,7 @@ from app.models.user import User
 __all__ = [
     "Base",
     "EntityBase",
+    "EmailVerificationToken",
     "PasswordResetToken",
     "Permission",
     "PermissionAudit",

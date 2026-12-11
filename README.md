@@ -19,6 +19,7 @@ The repository is intended to serve as a starting point for modular backend appl
 ## Capabilities
 
 - JWT authentication with separate access and refresh token secrets.
+- Self-registration and single-use email confirmation before authentication.
 - Refresh-token rotation and database-backed revocation.
 - Account lockout after repeated failed login attempts.
 - Password recovery through time-limited tokens and optional SMTP delivery.
@@ -167,11 +168,45 @@ The API prefix is configured through `UVICORN_API_VERSION`; the current default 
 | Health and root | `/api/v{version}/` | Liveness, readiness and welcome response |
 | Bootstrap | `/api/v{version}/admin` | Initial administrator creation |
 | Authentication | `/api/v{version}/login` | Login, refresh, logout and password recovery |
+| Registration | `/api/v{version}/registration` | Self-registration and email confirmation |
 | Users | `/api/v{version}/user` | User lifecycle, roles, security status and audit |
 | Roles | `/api/v{version}/role` | Role lifecycle, permissions and audit |
 | Permissions | `/api/v{version}/permission` | Permission lookup and synchronization |
 
 See [Architecture overview](ARCHITECTURE_OVERVIEW.md) for component responsibilities and [Audit system](docs/AUDIT_SYSTEM.md) for historical records and their limitations. The generated OpenAPI schema, when enabled, is the authoritative source for the complete HTTP contract.
+
+## Registration and email confirmation
+
+Configure `UVICORN_EMAIL_CONFIRMATION_URL` as an absolute frontend URL and configure
+`UVICORN_SMTP_HOST` and `UVICORN_SMTP_FROM` before enabling registration. The frontend receives
+the confirmation token as the `token` query parameter and must submit it to the API; no
+confirmation page is provided by this backend. Use an HTTPS frontend in production. Tokens
+expire after 24 hours by default (`UVICORN_EMAIL_CONFIRMATION_TOKEN_EXPIRE_MINUTES`) and are
+single-use. Registration, confirmation and resend are rate limited by
+`UVICORN_RATE_LIMIT_EMAIL_CONFIRMATION`; the default in-memory limiter is per process.
+
+1. `POST /api/v1/registration` with `username`, `email`, `first_name`, `last_name`, and
+   `password`. Role fields are rejected. The response is `202`; email delivery is attempted
+   after the transaction commits.
+2. `POST /api/v1/registration/confirmation/confirm` with `{"token": "..."}` to verify the
+   address and assign the `viewer` role. If no `viewer` role exists, it is created with
+   `read:user` and `read:role`. Confirmation fails if an existing viewer is deleted or contains
+   other permissions; an administrator must correct it before retrying.
+3. If delivery fails or the token expires, `POST /api/v1/registration/confirmation/request`
+   with `{"email": "..."}` sends a replacement, invalidating the previous token. The response
+   is generic for unknown, inactive, deleted or already verified accounts. Delivery failures are
+   logged; `202` does not guarantee delivery.
+
+**Upgrade and bootstrap:** existing accounts whose `is_verified` is false, including the first
+administrator and administratively created users, cannot log in, refresh or use existing access
+tokens until they request and complete confirmation. Existing roles are retained. The bootstrap
+does not send confirmation automatically: request it using the endpoint above. Confirming an
+account invalidates previous sessions. Changing an email address also requires confirmation of
+the new address and invalidates existing sessions and outstanding confirmation tokens.
+
+Apply the Alembic migration before deploying these changes and configure SMTP before asking
+existing users to confirm. Back up the database and plan the transition to avoid locking out
+administrators. No existing email address is automatically marked as verified.
 
 ## Health checks
 

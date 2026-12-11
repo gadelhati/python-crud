@@ -75,7 +75,7 @@ class ServiceAuth:
         password_valid = verify_password(password, password_hash)
         now = datetime.now(UTC)
 
-        if user is None or not user.is_active:
+        if user is None or not user.is_active or not user.is_verified:
             logger.warning("Failed login for %s", username)
             raise invalid
 
@@ -174,7 +174,12 @@ class ServiceAuth:
             lambda: self.users.find_by_id(user_id),
         )
 
-        if user is None or not user.is_active or user.auth_version != token_auth_version:
+        if (
+            user is None
+            or not user.is_active
+            or not user.is_verified
+            or user.auth_version != token_auth_version
+        ):
             raise ServiceError("User inactive or session invalid", code="invalid_token")
 
         def revoke_refresh_token() -> None:
@@ -243,8 +248,7 @@ class ServiceAuth:
             purge,
         )
 
-    @staticmethod
-    def _issue_tokens(user: User) -> TokenResponse:
+    def _issue_tokens(self, user: User) -> TokenResponse:
         return TokenResponse(
             access_token=create_access_token(user.id, user.auth_version),
             refresh_token=create_refresh_token(user.id, user.auth_version),

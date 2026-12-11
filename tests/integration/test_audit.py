@@ -173,6 +173,7 @@ def test_audit_endpoints_are_admin_only(client, auth_headers, db_session) -> Non
         username=f"audit_regular_{suffix}",
         email=f"audit.regular.{suffix}@example.com",
         password=hash_password("RegularPassword123!"),
+        is_verified=True,
     )
     db_session.add(regular)
     db_session.flush()

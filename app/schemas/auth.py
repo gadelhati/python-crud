@@ -1,6 +1,7 @@
 from pydantic import ConfigDict, EmailStr, Field, field_validator
 
 from app.schemas.base import SchemaBase
+from app.schemas.user import UserBase, UserPasswordRequest
 from app.validations.user import UserValidation
 
 
@@ -68,3 +69,14 @@ class PasswordResetConfirmRequest(SchemaBase):
     @classmethod
     def validate_new_password(cls, v: str) -> str:
         return UserValidation.validate_password(v)
+
+
+class RegistrationRequest(UserBase, UserPasswordRequest):
+    model_config = ConfigDict(from_attributes=True, str_strip_whitespace=False, extra="forbid")
+
+    first_name: str = Field(min_length=1, max_length=UserValidation.NAME_MAX_LENGTH)
+    last_name: str = Field(min_length=1, max_length=UserValidation.NAME_MAX_LENGTH)
+
+
+class EmailConfirmationRequest(SchemaBase):
+    token: str = Field(min_length=1)

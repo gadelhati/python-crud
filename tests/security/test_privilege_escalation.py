@@ -25,6 +25,7 @@ def _actor_with_permissions(db_session, permission_factory, actions):
         username=f"delegator_{uuid4().hex}",
         email=f"delegator.{uuid4().hex}@example.com",
         password=hash_password("DelegatorPassword123!"),
+        is_verified=True,
         roles=[role],
     )
     db_session.add(user)

@@ -187,6 +187,7 @@ def auth_headers(client: TestClient, db_session: Session) -> dict[str, str]:
         password=hash_password(password),
         first_name="Test",
         last_name="Administrator",
+        is_verified=True,
         roles=[admin_role],
     )
     db_session.add(admin)
@@ -211,6 +212,7 @@ def user_factory(db_session: Session) -> Callable[..., User]:
         password: str = "UserPassword123!",
         roles: list[Role] | None = None,
         is_active: bool = True,
+        is_verified: bool = True,
     ) -> User:
         suffix = uuid4().hex
         user = User(
@@ -220,6 +222,7 @@ def user_factory(db_session: Session) -> Callable[..., User]:
             first_name="Test",
             last_name="User",
             is_active=is_active,
+            is_verified=is_verified,
             roles=roles or [],
         )
         db_session.add(user)

@@ -28,6 +28,7 @@ def test_refresh_token_can_only_be_rotated_once(test_database) -> None:
             username=username,
             email=f"refresh.race.{suffix}@example.com",
             password=hash_password(password),
+            is_verified=True,
         )
         db.add(user)
         db.commit()
