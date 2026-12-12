@@ -10,7 +10,8 @@ from sqlalchemy import select
 from app.config import settings
 from app.enum.permission_action import EnumPermissionAction
 from app.models.email_verification_token import EmailVerificationToken
-from app.models.user import Role, User
+from app.models.role import Role
+from app.models.user import User
 from app.services.token import create_access_token, create_refresh_token
 
 pytestmark = pytest.mark.integration
