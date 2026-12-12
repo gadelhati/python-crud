@@ -259,7 +259,7 @@ A entidade `User` deverá contemplar, no mínimo:
 
   `email`                             Endereço de e-mail único
 
-  `password_hash`                     Hash da senha
+  `password`                          Hash da senha
 
   `is_active`                         Indica se a conta está ativa
 
