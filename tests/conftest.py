@@ -148,13 +148,11 @@ def client(db_connection) -> Generator[TestClient]:
 
 @pytest.fixture
 def concurrent_client(test_database) -> Generator[TestClient]:
-    """HTTP client using real independent SessionLocal connections.
-
-    Use only in concurrency tests; unlike `client`, requests are not wrapped in
-    the per-test outer transaction.
-    """
-    with TestClient(app) as test_client:
-        yield test_client
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        _clear_committed_data()
 
 
 @pytest.fixture(autouse=True)
@@ -284,3 +282,12 @@ def authentication_headers(
     )
     assert response.status_code == 200, response.text
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+def _clear_committed_data() -> None:
+    """Remove dados commitados por testes que não usam a transação externa."""
+    metadata = MetaData()
+    metadata.reflect(bind=engine)
+    with engine.begin() as connection:
+        for table in reversed(metadata.sorted_tables):
+            if table.name != "alembic_version":
+                connection.execute(table.delete())

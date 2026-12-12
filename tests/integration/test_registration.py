@@ -10,7 +10,7 @@ from sqlalchemy import select
 from app.config import settings
 from app.enum.permission_action import EnumPermissionAction
 from app.models.email_verification_token import EmailVerificationToken
-from app.models.user import User
+from app.models.user import Role, User
 from app.services.token import create_access_token, create_refresh_token
 
 pytestmark = pytest.mark.integration
@@ -126,9 +126,11 @@ def test_resend_invalidates_previous_token_and_expiration(
 
 
 def test_existing_admin_must_confirm_without_losing_roles(
-    client, user_factory, role_factory, confirmation_mail
+    client, db_session, user_factory, role_factory, confirmation_mail
 ):
-    role = role_factory(name="admin", is_system=True)
+    role = db_session.query(Role).filter(Role.name == "admin").first() or role_factory(
+        name="admin", is_system=True
+    )
     user = user_factory(roles=[role], is_verified=False)
     base = f"/api/v{settings.api_version}"
     old_access = create_access_token(user.id, user.auth_version)
