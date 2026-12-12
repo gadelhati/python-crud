@@ -31,7 +31,7 @@ def test_password_reset_request_returns_generic_response(
     monkeypatch.setattr(
         settings,
         "password_reset_url",
-        "https://frontend.example.com/reset-password",
+        "https://frontend.example.com/password-reset",
     )
 
     registered = client.post(
@@ -68,7 +68,7 @@ def test_password_reset_changes_password_and_invalidates_old_tokens(
     monkeypatch.setattr(
         settings,
         "password_reset_url",
-        "https://frontend.example.com/reset-password",
+        "https://frontend.example.com/password-reset",
     )
 
     captured: dict[str, str] = {}
@@ -148,7 +148,7 @@ def test_password_reset_token_can_only_be_used_once(
     monkeypatch.setattr(
         settings,
         "password_reset_url",
-        "https://frontend.example.com/reset-password",
+        "https://frontend.example.com/password-reset",
     )
 
     captured: dict[str, str] = {}
@@ -216,7 +216,7 @@ def test_password_reset_email_failure_does_not_reveal_account(
     monkeypatch.setattr(
         settings,
         "password_reset_url",
-        "https://frontend.example.com/reset-password",
+        "https://frontend.example.com/password-reset",
     )
 
     def fail_sending_email(recipient: str, reset_url: str) -> None:

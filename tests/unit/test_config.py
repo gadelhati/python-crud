@@ -11,6 +11,8 @@ def build_settings(**overrides) -> Settings:
         "jwt_secret_key": "a" * 32,
         "jwt_refresh_secret_key": "b" * 32,
         "database_url": "sqlite://",
+        "smtp_username": None,
+        "smtp_password": None,
     }
     values.update(overrides)
     return Settings(**values)
