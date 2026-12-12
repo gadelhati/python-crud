@@ -208,6 +208,23 @@ Apply the Alembic migration before deploying these changes and configure SMTP be
 existing users to confirm. Back up the database and plan the transition to avoid locking out
 administrators. No existing email address is automatically marked as verified.
 
+## Password recovery
+
+Configure `UVICORN_PASSWORD_RESET_URL` for the frontend and the SMTP settings described above.
+The backend does not provide the reset page: it must extract `token` from the link and submit it
+with `new_password` to `POST /api/v1/login/password-reset/confirm`.
+
+Users can request a link with `POST /api/v1/login/password-reset/request` and their email.
+An authenticated administrator can initiate the same flow for a user with
+`POST /api/v1/user/{user_id}/password-reset`, without sending or receiving a password or token.
+Both requests return a generic `202` for ineligible accounts; SMTP failures are logged and the
+response does not guarantee delivery. Requests use `UVICORN_RATE_LIMIT_PASSWORD_RESET`, with a
+process-local limit when the in-memory backend is used.
+
+The reset token is single-use and expires after `UVICORN_PASSWORD_RESET_TOKEN_EXPIRE_MINUTES`
+(30 minutes by default). A successful reset invalidates existing sessions. Changing the account
+email invalidates outstanding reset tokens.
+
 ## Health checks
 
 - `GET /api/v{version}/health/live` confirms that the application process is responding.

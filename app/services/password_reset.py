@@ -6,9 +6,11 @@ import secrets
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from uuid import UUID
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.config import settings
 from app.models.password_reset_token import PasswordResetToken
@@ -74,6 +76,13 @@ class ServicePasswordReset:
         response generic. SMTP delivery is deliberately not performed here.
         """
 
+        return self._request_reset(User.email == email)
+
+    def request_reset_for_user(self, user_id: UUID) -> tuple[str, str] | None:
+        """Initiate a reset for an administrator-selected user."""
+        return self._request_reset(User.id == user_id)
+
+    def _request_reset(self, user_match: ColumnElement[bool]) -> tuple[str, str] | None:
         raw_token = secrets.token_urlsafe(32)
         now = datetime.now(UTC)
 
@@ -81,7 +90,7 @@ class ServicePasswordReset:
             user = self.db.scalar(
                 select(User)
                 .where(
-                    User.email == email,
+                    user_match,
                     User.deleted_at.is_(None),
                     User.is_active.is_(True),
                 )

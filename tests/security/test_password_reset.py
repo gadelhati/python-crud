@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs, urlsplit
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,6 +13,141 @@ from app.models.password_reset_token import PasswordResetToken
 from app.services.base import ServiceError
 from app.services.password import hash_password, verify_password
 from app.services.password_reset import ServicePasswordReset
+
+
+def test_admin_initiates_reset_without_access_to_password(
+    client, auth_headers, db_session, user_factory, monkeypatch
+) -> None:
+    target = user_factory()
+    captured = []
+    monkeypatch.setattr(settings, "password_reset_url", "https://example.com/password-reset")
+    monkeypatch.setattr(
+        "app.services.password_reset.send_password_reset_email",
+        lambda email, url: captured.append((email, url)),
+    )
+    base = f"/api/v{settings.api_version}"
+    login = client.post(
+        f"{base}/login", json={"username": target.username, "password": "UserPassword123!"}
+    )
+    assert login.status_code == 200
+    access = login.json()["access_token"]
+    refresh = login.json()["refresh_token"]
+
+    initiated = client.post(f"{base}/user/{target.id}/password-reset", headers=auth_headers)
+    assert initiated.status_code == 202
+    assert set(initiated.json()) == {"message"}
+    assert len(captured) == 1
+    assert captured[0][0] == target.email
+    token = parse_qs(urlsplit(captured[0][1]).query)["token"][0]
+    assert token not in initiated.text
+    db_session.refresh(target)
+    assert verify_password("UserPassword123!", target.password)
+    confirmed = client.post(
+        f"{base}/login/password-reset/confirm",
+        json={"token": token, "new_password": "NewPassword456!"},
+    )
+    assert confirmed.status_code == 204
+    db_session.refresh(target)
+    assert verify_password("NewPassword456!", target.password)
+    assert (
+        client.get(
+            f"{base}/user/{target.id}", headers={"Authorization": f"Bearer {access}"}
+        ).status_code
+        == 401
+    )
+    assert client.post(f"{base}/login/refresh", json={"refresh_token": refresh}).status_code == 401
+    assert (
+        client.post(
+            f"{base}/login/password-reset/confirm",
+            json={"token": token, "new_password": "AnotherPassword789!"},
+        ).status_code
+        == 401
+    )
+
+
+def test_admin_reset_rejects_non_admin_and_handles_ineligible_accounts(
+    client, auth_headers, user_factory, monkeypatch
+) -> None:
+    active = user_factory()
+    inactive = user_factory(is_active=False)
+    actor = user_factory()
+    captured = []
+    monkeypatch.setattr(settings, "password_reset_url", "https://example.com/password-reset")
+    monkeypatch.setattr(
+        "app.services.password_reset.send_password_reset_email",
+        lambda email, url: captured.append((email, url)),
+    )
+    base = f"/api/v{settings.api_version}"
+    login = client.post(
+        f"{base}/login", json={"username": actor.username, "password": "UserPassword123!"}
+    )
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    assert client.post(f"{base}/user/{active.id}/password-reset").status_code == 401
+    assert (
+        client.post(f"{base}/user/{active.id}/password-reset", headers=headers).status_code == 403
+    )
+    inactive_response = client.post(
+        f"{base}/user/{inactive.id}/password-reset", headers=auth_headers
+    )
+    missing_response = client.post(f"{base}/user/{uuid4()}/password-reset", headers=auth_headers)
+    assert inactive_response.status_code == missing_response.status_code == 202
+    assert inactive_response.json() == missing_response.json()
+    assert captured == []
+
+
+def test_password_reset_link_is_invalid_after_email_change(
+    client, auth_headers, db_session, user_factory, monkeypatch
+) -> None:
+    target = user_factory()
+    captured = []
+    monkeypatch.setattr(settings, "password_reset_url", "https://example.com/password-reset")
+    monkeypatch.setattr(
+        "app.services.password_reset.send_password_reset_email",
+        lambda email, url: captured.append(url),
+    )
+    base = f"/api/v{settings.api_version}"
+    assert (
+        client.post(f"{base}/user/{target.id}/password-reset", headers=auth_headers).status_code
+        == 202
+    )
+    token = parse_qs(urlsplit(captured[0]).query)["token"][0]
+    db_session.refresh(target)
+    updated = client.put(
+        f"{base}/user/{target.id}",
+        headers=auth_headers,
+        json={
+            "username": target.username,
+            "email": f"new.{uuid4().hex}@example.com",
+            "first_name": target.first_name,
+            "last_name": target.last_name,
+            "version_id": target.version_id,
+        },
+    )
+    assert updated.status_code == 200
+    assert (
+        client.post(
+            f"{base}/login/password-reset/confirm",
+            json={"token": token, "new_password": "NewPassword456!"},
+        ).status_code
+        == 401
+    )
+
+
+def test_expired_password_reset_token_is_rejected(client, db_session, user_factory) -> None:
+    target = user_factory()
+    db_session.add(
+        PasswordResetToken(
+            user_id=target.id,
+            token_hash=ServicePasswordReset._hash_token("expired-token"),
+            expires_at=datetime.now(UTC) - timedelta(seconds=1),
+        )
+    )
+    db_session.flush()
+    response = client.post(
+        f"/api/v{settings.api_version}/login/password-reset/confirm",
+        json={"token": "expired-token", "new_password": "NewPassword456!"},
+    )
+    assert response.status_code == 401
 
 
 def test_password_reset_request_returns_generic_response(

@@ -5,10 +5,11 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.models.email_verification_token import EmailVerificationToken
+from app.models.password_reset_token import PasswordResetToken
 from app.models.role import Role
 from app.models.system_state import SystemState
 from app.models.user import User
@@ -79,6 +80,7 @@ class ServiceUser(ServiceBase[User, UserCreateRequest, UserUpdateRequest, UserRe
         user = self._get_or_404(id)
         self._check_expected_version(user, dto.version_id)
         data = dto.model_dump(exclude_unset=True, exclude={"password", "role_ids", "version_id"})
+        email_changed = "email" in data and data["email"] != user.email
 
         if (
             "username" in data
@@ -94,7 +96,7 @@ class ServiceUser(ServiceBase[User, UserCreateRequest, UserUpdateRequest, UserRe
         ):
             raise ServiceError("Email already registered", code="conflict")
 
-        if "email" in data and data["email"] != user.email:
+        if email_changed:
             user.is_verified = False
             user.auth_version += 1
             token = self.db.scalar(
@@ -111,9 +113,17 @@ class ServiceUser(ServiceBase[User, UserCreateRequest, UserUpdateRequest, UserRe
             setattr(user, field, value)
 
         self._stamp(user, current_user_id)
+
+        def save_user() -> None:
+            self.users.save(user)
+            if email_changed:
+                self.db.execute(
+                    delete(PasswordResetToken).where(PasswordResetToken.user_id == user.id)
+                )
+
         self._execute_database_operation(
             "update",
-            lambda: self.users.save(user),
+            save_user,
         )
         return self._to_dto(user)
 

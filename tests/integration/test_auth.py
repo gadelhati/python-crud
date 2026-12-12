@@ -10,6 +10,32 @@ from app.services.password import hash_password
 pytestmark = pytest.mark.integration
 
 
+@pytest.mark.parametrize("identifier", ["username", "email"])
+def test_login_accepts_username_or_email_and_updates_last_login(
+    client, db_session, user_factory, identifier
+) -> None:
+    target = user_factory(password="CorrectPassword123!")
+    assert target.last_login is None
+    response = client.post(
+        f"/api/v{settings.api_version}/login",
+        json={"username": getattr(target, identifier), "password": "CorrectPassword123!"},
+    )
+    assert response.status_code == 200
+    assert response.json()["access_token"]
+    assert response.json()["refresh_token"]
+    db_session.refresh(target)
+    assert target.last_login is not None
+
+
+def test_login_rejects_unverified_user(client, user_factory) -> None:
+    target = user_factory(password="CorrectPassword123!", is_verified=False)
+    response = client.post(
+        f"/api/v{settings.api_version}/login",
+        json={"username": target.email, "password": "CorrectPassword123!"},
+    )
+    assert response.status_code == 401
+
+
 def test_login_lockout_unlock_and_refresh_rotation(client, auth_headers, user_factory) -> None:
     target = user_factory(password="CorrectPassword123!")
 
