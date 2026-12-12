@@ -31,8 +31,7 @@ def test_first_admin_bootstrap_is_one_time_operation(
         "username": "first_admin_e2e",
         "email": "first.admin.e2e@example.com",
         "password": "FirstAdminPassword123!",
-        "first_name": "First",
-        "last_name": "Administrator",
+        "name": "First Administrator",
     }
 
     # Act: perform the first bootstrap request.

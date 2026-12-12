@@ -27,8 +27,7 @@ class UserHistory(HistoricalRecord):
     user_id: UUID
     username: str | None
     email: str | None
-    first_name: str | None
-    last_name: str | None
+    name: str | None
     is_active: bool | None
     is_verified: bool | None
     deleted_at: datetime | None

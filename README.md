@@ -185,7 +185,7 @@ expire after 24 hours by default (`UVICORN_EMAIL_CONFIRMATION_TOKEN_EXPIRE_MINUT
 single-use. Registration, confirmation and resend are rate limited by
 `UVICORN_RATE_LIMIT_EMAIL_CONFIRMATION`; the default in-memory limiter is per process.
 
-1. `POST /api/v1/registration` with `username`, `email`, `first_name`, `last_name`, and
+1. `POST /api/v1/registration` with `username`, `email`, `name`, and
    `password`. Role fields are rejected. The response is `202`; email delivery is attempted
    after the transaction commits.
 2. `POST /api/v1/registration/confirmation/confirm` with `{"token": "..."}` to verify the

@@ -58,8 +58,7 @@ def test_access_token_is_rejected_after_user_deactivation(
         json={
             "username": target.username,
             "email": target.email,
-            "first_name": "Test",
-            "last_name": "User",
+            "name": "Test User",
             "is_active": False,
             "version_id": current.json()["version_id"],
         },

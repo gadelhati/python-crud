@@ -25,8 +25,7 @@ class UserRepositoryWithAudit(AuditRepositoryMixin):
         username: str,
         email: str,
         password: str,
-        first_name: str | None = None,
-        last_name: str | None = None,
+        name: str | None = None,
     ) -> User:
         """Create a user with automatic audit trail.
 
@@ -36,8 +35,7 @@ class UserRepositoryWithAudit(AuditRepositoryMixin):
                 username="john_doe",
                 email="john@example.com",
                 password="password123",
-                first_name="John",
-                last_name="Doe"
+                name="John Doe"
             )
             db.commit()
         """
@@ -45,8 +43,7 @@ class UserRepositoryWithAudit(AuditRepositoryMixin):
             username=username,
             email=email,
             password=hash_password(password),
-            first_name=first_name,
-            last_name=last_name,
+            name=name,
         )
         return UserRepositoryWithAudit.create_user_with_audit(db, user)
 
@@ -55,8 +52,7 @@ class UserRepositoryWithAudit(AuditRepositoryMixin):
         db: Session,
         user_id: UUID,
         email: str | None = None,
-        first_name: str | None = None,
-        last_name: str | None = None,
+        name: str | None = None,
         is_active: bool | None = None,
     ) -> User | None:
         """Update a user with automatic audit trail.
@@ -75,10 +71,8 @@ class UserRepositoryWithAudit(AuditRepositoryMixin):
 
         if email is not None:
             user.email = email
-        if first_name is not None:
-            user.first_name = first_name
-        if last_name is not None:
-            user.last_name = last_name
+        if name is not None:
+            user.name = name
         if is_active is not None:
             user.is_active = is_active
 

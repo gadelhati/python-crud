@@ -83,8 +83,7 @@ class ServiceEmailVerification:
             user = User(
                 username=payload.username,
                 email=str(payload.email),
-                first_name=payload.first_name,
-                last_name=payload.last_name,
+                name=payload.name,
                 password=hash_password(payload.password),
                 is_active=True,
                 is_verified=False,

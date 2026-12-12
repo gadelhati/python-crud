@@ -36,7 +36,7 @@ def test_user_changes_are_recorded_in_history(client, auth_headers, db_session) 
         json={
             "username": response.json()["username"],
             "email": response.json()["email"],
-            "first_name": "Changed",
+            "name": "Changed",
             "version_id": response.json()["version_id"],
         },
     )
@@ -209,8 +209,7 @@ def test_soft_deleted_user_remains_visible_in_audit(client, auth_headers) -> Non
         "username": f"audit_target_{suffix}",
         "email": f"audit.target.{suffix}@example.com",
         "password": "AuditPassword123!",
-        "first_name": "Audit",
-        "last_name": "Target",
+        "name": "Audit Target",
     }
     created = client.post(f"/api/v{settings.api_version}/user", json=payload, headers=auth_headers)
     assert created.status_code == 201, created.text

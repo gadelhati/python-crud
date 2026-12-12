@@ -21,12 +21,7 @@ class UserBase(SchemaBase):
         min_length=UserValidation.EMAIL_MIN_LENGTH,
         max_length=UserValidation.EMAIL_MAX_LENGTH,
     )
-    first_name: str | None = Field(
-        default=None,
-        min_length=UserValidation.NAME_MIN_LENGTH,
-        max_length=UserValidation.NAME_MAX_LENGTH,
-    )
-    last_name: str | None = Field(
+    name: str | None = Field(
         default=None,
         min_length=UserValidation.NAME_MIN_LENGTH,
         max_length=UserValidation.NAME_MAX_LENGTH,
@@ -37,7 +32,7 @@ class UserBase(SchemaBase):
     def validate_username(cls, v: str) -> str:
         return UserValidation.validate_username(v)
 
-    @field_validator("first_name", "last_name")
+    @field_validator("name")
     @classmethod
     def validate_names(cls, v: str | None, info) -> str | None:
         return UserValidation.validate_names(v, info.field_name.replace("_", " ").title())

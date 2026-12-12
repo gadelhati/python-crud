@@ -15,8 +15,7 @@ def _user_payload() -> dict:
         "username": f"api_user_{suffix}",
         "email": f"api.user.{suffix}@example.com",
         "password": "SecurePassword123!",
-        "first_name": "API",
-        "last_name": "User",
+        "name": "API User",
     }
 
 

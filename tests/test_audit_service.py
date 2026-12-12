@@ -25,8 +25,7 @@ def test_audit_user_creation(db_session: Session) -> None:
         username="test_user",
         email="test@example.com",
         password="hashed_password",
-        first_name="Test",
-        last_name="User",
+        name="Test User",
     )
     db_session.add(user)
     db_session.flush()
@@ -39,8 +38,7 @@ def test_audit_user_creation(db_session: Session) -> None:
     record = audit_records[0]
     assert record.username == "test_user"
     assert record.email == "test@example.com"
-    assert record.first_name == "Test"
-    assert record.last_name == "User"
+    assert record.name == "Test User"
     assert record.version_id is not None
     assert record.record_timestamp is not None
 

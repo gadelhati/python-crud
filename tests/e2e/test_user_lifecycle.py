@@ -15,8 +15,7 @@ def test_complete_user_lifecycle(client, auth_headers) -> None:
         "username": f"lifecycle_{suffix}",
         "email": f"lifecycle.{suffix}@example.com",
         "password": "LifecyclePassword123!",
-        "first_name": "Lifecycle",
-        "last_name": "Test",
+        "name": "Lifecycle Test",
     }
 
     created = client.post(f"/api/v{settings.api_version}/user", json=payload, headers=auth_headers)
@@ -34,14 +33,13 @@ def test_complete_user_lifecycle(client, auth_headers) -> None:
             json={
                 "username": payload["username"],
                 "email": payload["email"],
-                "first_name": "Updated",
-                "last_name": "Lifecycle",
+                "name": "Updated Lifecycle",
                 "version_id": version_id,
             },
             headers=auth_headers,
         )
         assert updated.status_code == 200
-        assert updated.json()["first_name"] == "Updated"
+        assert updated.json()["name"] == "Updated Lifecycle"
 
         assert (
             client.delete(

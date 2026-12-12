@@ -118,8 +118,7 @@ def test_password_reset_link_is_invalid_after_email_change(
         json={
             "username": target.username,
             "email": f"new.{uuid4().hex}@example.com",
-            "first_name": target.first_name,
-            "last_name": target.last_name,
+            "name": target.name,
             "version_id": target.version_id,
         },
     )

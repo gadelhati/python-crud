@@ -36,8 +36,7 @@ def payload():
     return {
         "username": f"registered_{suffix}",
         "email": f"registered.{suffix}@example.com",
-        "first_name": "Registered",
-        "last_name": "User",
+        "name": "Registered User",
         "password": "Registered Password 123",
     }
 
@@ -89,7 +88,7 @@ def test_registration_confirmation_and_login(client, db_session, confirmation_ma
 def test_registration_rejects_role_injection_and_duplicates(client, confirmation_mail, payload):
     url = f"/api/v{settings.api_version}/registration"
     assert client.post(url, json={**payload, "role_ids": []}).status_code == 422
-    assert client.post(url, json={**payload, "last_name": ""}).status_code == 422
+    assert client.post(url, json={**payload, "name": ""}).status_code == 422
     assert client.post(url, json=payload).status_code == 202
     assert client.post(url, json=payload).status_code == 409
     assert len(confirmation_mail) == 1
@@ -204,8 +203,7 @@ def test_email_change_invalidates_sessions_and_old_confirmation(
     update = {
         "username": user.username,
         "email": "new-address@example.com",
-        "first_name": user.first_name,
-        "last_name": user.last_name,
+        "name": user.name,
         "version_id": user.version_id,
     }
     assert (

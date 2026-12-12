@@ -53,8 +53,7 @@ def test_bootstrap_rate_limit_returns_429(client, db_session) -> None:
         "username": f"rate_admin_{uuid4().hex}",
         "email": f"rate.admin.{uuid4().hex}@example.com",
         "password": "RateLimitPassword123!",
-        "first_name": "Rate",
-        "last_name": "Limit",
+        "name": "Rate Limit",
     }
 
     for _ in range(limit):

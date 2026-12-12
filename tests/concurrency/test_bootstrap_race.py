@@ -25,8 +25,7 @@ def test_only_one_concurrent_bootstrap_request_succeeds(test_database) -> None:
         "username": f"bootstrap_race_{suffix}",
         "email": f"bootstrap.race.{suffix}@example.com",
         "password": "BootstrapRacePassword123!",
-        "first_name": "Race",
-        "last_name": "Administrator",
+        "name": "Race Administrator",
     }
 
     with SessionLocal() as db:

@@ -74,8 +74,7 @@ class PasswordResetConfirmRequest(SchemaBase):
 class RegistrationRequest(UserBase, UserPasswordRequest):
     model_config = ConfigDict(from_attributes=True, str_strip_whitespace=False, extra="forbid")
 
-    first_name: str = Field(min_length=1, max_length=UserValidation.NAME_MAX_LENGTH)
-    last_name: str = Field(min_length=1, max_length=UserValidation.NAME_MAX_LENGTH)
+    name: str = Field(min_length=1, max_length=UserValidation.NAME_MAX_LENGTH)
 
 
 class EmailConfirmationRequest(SchemaBase):

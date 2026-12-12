@@ -28,10 +28,10 @@ def test_optimistic_locking_rejects_stale_update(test_database) -> None:
             assert first is not None
             assert second is not None
 
-            first.first_name = "FirstWriter"
+            first.name = "FirstWriter"
             session_one.commit()
 
-            second.first_name = "StaleWriter"
+            second.name = "StaleWriter"
             with pytest.raises(StaleDataError):
                 session_two.commit()
             session_two.rollback()
@@ -39,7 +39,7 @@ def test_optimistic_locking_rejects_stale_update(test_database) -> None:
         with SessionLocal() as verify:
             stored = verify.get(User, user_id)
             assert stored is not None
-            assert stored.first_name == "FirstWriter"
+            assert stored.name == "FirstWriter"
             assert stored.version_id == 2
     finally:
         with SessionLocal() as cleanup:

@@ -232,8 +232,7 @@ class ServiceUser(ServiceBase[User, UserCreateRequest, UserUpdateRequest, UserRe
             username=data.username,
             email=data.email,
             password=hash_password(data.password),
-            first_name=data.first_name,
-            last_name=data.last_name,
+            name=data.name,
             roles=[admin_role],
         )
 
