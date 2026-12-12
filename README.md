@@ -237,6 +237,7 @@ Readiness returns HTTP `503` when a required dependency or migration check fails
 
 ```bash
 python -m ruff check .
+python -m ruff format
 python -m ruff format --check .
 python -m pytest -v
 ```
