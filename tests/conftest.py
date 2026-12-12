@@ -283,6 +283,7 @@ def authentication_headers(
     assert response.status_code == 200, response.text
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
+
 def _clear_committed_data() -> None:
     """Remove dados commitados por testes que não usam a transação externa."""
     metadata = MetaData()
