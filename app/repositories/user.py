@@ -34,11 +34,14 @@ class UserRepository(SoftDeleteRepository[User]):
         return self.db.scalar(stmt)
 
     def find_by_username_or_email(
-        self, identifier: str, *, include_deleted: bool = False
+        self, identifier: str, *, include_deleted: bool = False, for_update: bool = False
     ) -> User | None:
         stmt = (
             self._select(include_deleted=include_deleted)
             .options(selectinload(User.roles).selectinload(Role.permissions))
             .where(or_(User.username == identifier, User.email == identifier))
         )
+        if for_update:
+            # Serializes concurrent login attempts per account on PostgreSQL.
+            stmt = stmt.with_for_update()
         return self.db.scalar(stmt)

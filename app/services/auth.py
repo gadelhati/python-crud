@@ -33,7 +33,7 @@ class ServiceAuth:
     """Login flow: credentials, lockout and token issuance."""
 
     MAX_FAILED_ATTEMPTS = 5
-    LOCKOUT_DURATION = timedelta(minutes=60)
+    LOCKOUT_DURATION = timedelta(minutes=15)
 
     def __init__(self, db: Session) -> None:
         self.db = db
@@ -64,7 +64,7 @@ class ServiceAuth:
         user = self._execute_database_operation(
             "User",
             "find_for_authentication",
-            lambda: self.users.find_by_username_or_email(username),
+            lambda: self.users.find_by_username_or_email(username, for_update=True),
         )
 
         # Always perform password verification to reduce timing differences.
