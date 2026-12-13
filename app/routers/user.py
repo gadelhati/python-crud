@@ -17,6 +17,7 @@ from app.models.user import User
 from app.rate_limit import limiter
 from app.schemas.audit import UserHistory, UserRoleHistory
 from app.schemas.base import PaginatedResponse
+from app.schemas.listing import UserListQuery
 from app.schemas.user import (
     UserCreateRequest,
     UserResponse,
@@ -87,10 +88,9 @@ def create(
 def find_all(
     _: Annotated[User, Depends(require_permission(EnumPermissionAction.READ_USER))],
     db: DbSession,
-    page: int = Query(1, ge=1),
-    limit: int = Query(20, ge=1, le=100),
+    options: Annotated[UserListQuery, Query()],
 ):
-    return ServiceUser(db).list(page=page, limit=limit)
+    return ServiceUser(db).list(query_options=options)
 
 
 @user.get("/{user_id}", response_model=UserResponse)

@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.models.base import EntityBase
 from app.repositories.base import SoftDeleteRepository
 from app.schemas.base import DTOPagination
+from app.schemas.listing import ListQuery
 from app.services.database_errors import execute_database_operation
 from app.services.errors import ServiceError
 
@@ -161,15 +162,23 @@ class ServiceBase[
         page: int = 1,
         limit: int = 20,
         include_deleted: bool = False,
+        query_options: ListQuery | None = None,
     ) -> dict[str, Any]:
+        options = query_options or ListQuery(page=page, limit=limit)
+        filters = options.filters()
+
         def query() -> tuple[int, list[M]]:
             total = self.repository.count(
                 include_deleted=include_deleted,
+                filters=filters,
             )
             rows = self.repository.find_all(
-                offset=(page - 1) * limit,
-                limit=limit,
+                offset=(options.page - 1) * options.limit,
+                limit=options.limit,
                 include_deleted=include_deleted,
+                filters=filters,
+                sort_by=options.sort_by,
+                sort_order=options.sort_order,
             )
             return total, rows
 
@@ -178,8 +187,8 @@ class ServiceBase[
         return self._page(
             [self._to_dto(row) for row in rows],
             total,
-            page,
-            limit,
+            options.page,
+            options.limit,
         )
 
     def create(

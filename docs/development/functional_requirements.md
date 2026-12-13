@@ -119,7 +119,7 @@ O sistema deverá:
 
 1.  Permitir autenticação por nome de usuário (`username`) ou endereço
     de e-mail (`email`), juntamente com a senha.
-2.  Disponibilizar um único campo de identificação no formulário de
+2.  Disponibilizar um único enpoint de identificação de
     login, aceitando `username` ou `email`.
 3.  Validar as credenciais informadas.
 4.  Impedir a autenticação de contas inativas, não verificadas ou

@@ -1,8 +1,6 @@
 # app/repositories/user.py - Repository for managing User
 # entities with support for soft deletion
-from collections.abc import Sequence
-
-from sqlalchemy import or_
+from sqlalchemy import Select, or_
 from sqlalchemy.orm import selectinload
 
 from app.models.role import Role
@@ -13,17 +11,25 @@ from app.repositories.base import SoftDeleteRepository
 class UserRepository(SoftDeleteRepository[User]):
     model = User
 
-    def find_all(
-        self, *, offset: int = 0, limit: int = 100, include_deleted: bool = False
-    ) -> Sequence[User]:
-        stmt = (
-            self._select(include_deleted=include_deleted)
-            .options(selectinload(User.roles).selectinload(Role.permissions))
-            .order_by(User.created_at.desc())
-            .offset(offset)
-            .limit(limit)
+    filter_fields = {
+        "username": User.username,
+        "email": User.email,
+        "name": User.name,
+        "is_active": User.is_active,
+        "is_verified": User.is_verified,
+    }
+    text_filter_fields = frozenset({"username", "email", "name"})
+    sort_fields = {
+        "username": User.username,
+        "email": User.email,
+        "is_active": User.is_active,
+        "is_verified": User.is_verified,
+    }
+
+    def _list_select(self, *, include_deleted: bool = False) -> Select[tuple[User]]:
+        return self._select(include_deleted=include_deleted).options(
+            selectinload(User.roles).selectinload(Role.permissions)
         )
-        return self.db.scalars(stmt).all()
 
     def find_by_username(self, username: str, *, include_deleted: bool = False) -> User | None:
         stmt = self._select(include_deleted=include_deleted).where(User.username == username)

@@ -9,6 +9,13 @@ from app.repositories.base import SoftDeleteRepository
 
 class PermissionRepository(SoftDeleteRepository[Permission]):
     model = Permission
+    filter_fields = {
+        "name": Permission.name,
+        "description": Permission.description,
+        "action": Permission.action,
+    }
+    text_filter_fields = frozenset({"name", "description"})
+    sort_fields = {"name": Permission.name, "action": Permission.action}
 
     def find_by_name(self, name: str, *, include_deleted: bool = False) -> Permission | None:
         stmt = self._select(include_deleted=include_deleted).where(Permission.name == name)

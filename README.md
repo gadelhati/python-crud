@@ -173,6 +173,33 @@ The API prefix is configured through `UVICORN_API_VERSION`; the current default 
 | Roles | `/api/v{version}/role` | Role lifecycle, permissions and audit |
 | Permissions | `/api/v{version}/permission` | Permission lookup and synchronization |
 
+### Listing users, roles and permissions
+
+The `GET` collection endpoints above retain the paginated response (`items`, `total`, `page`,
+`limit`, `total_pages`, `has_next`, `has_prev`). Use `page` (default 1), `limit` (default 20,
+maximum 100), `sort_by` (default `created_at`) and `sort_order` (`asc` or `desc`, default `desc`).
+Equal sort values are ordered by `id` in the same direction. Deleted records are excluded.
+Filters are combined with AND; text filters match substrings case-insensitively and treat
+`%` and `_` literally. Case handling depends on the database and its locale; SQLite's
+default case conversion is limited for non-ASCII text. Boolean and action filters are exact.
+
+| Collection | Filters | Additional sort fields |
+|---|---|---|
+| Users | `username`, `email`, `name`, `is_active`, `is_verified` | `username`, `email`, `is_active`, `is_verified` |
+| Roles | `name`, `description`, `is_default`, `is_system` | `name`, `is_default`, `is_system` |
+| Permissions | `name`, `description`, `action` | `name`, `action` |
+
+All three collections also support sorting by `id`, `created_at` and `updated_at`. Invalid
+sort fields or directions return 422. Existing read permissions continue to apply. For example:
+
+```text
+GET /api/v1/user?username=ana&is_active=true&sort_by=username&sort_order=asc&page=1&limit=20
+```
+
+New entities can reuse `ListQuery` and `BaseRepository`: define an entity-specific query schema,
+explicit filter and sort field mappings in its repository, and pass the options to `ServiceBase.list`.
+Text filter fields must also be listed in `text_filter_fields`; never include sensitive columns.
+
 See [Architecture overview](ARCHITECTURE_OVERVIEW.md) for component responsibilities and [Audit system](docs/AUDIT_SYSTEM.md) for historical records and their limitations. The generated OpenAPI schema, when enabled, is the authoritative source for the complete HTTP contract.
 
 ## Registration and email confirmation

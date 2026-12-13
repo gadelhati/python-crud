@@ -10,6 +10,7 @@ from app.models.audit import RoleAudit, RolePermissionsAudit
 from app.models.user import User
 from app.schemas.audit import RoleHistory, RolePermissionHistory
 from app.schemas.base import PaginatedResponse
+from app.schemas.listing import RoleListQuery
 from app.schemas.role import (
     RolePermissionsUpdateRequest,
     RoleRequest,
@@ -81,10 +82,9 @@ def create(
 def find_all(
     _: Annotated[User, Depends(require_permission(EnumPermissionAction.READ_ROLE))],
     db: DbSession,
-    page: int = Query(1, ge=1),
-    limit: int = Query(20, ge=1, le=100),
+    options: Annotated[RoleListQuery, Query()],
 ):
-    return ServiceRole(db).list(page=page, limit=limit)
+    return ServiceRole(db).list(query_options=options)
 
 
 @role.get("/defaults", response_model=list[RoleResponse])

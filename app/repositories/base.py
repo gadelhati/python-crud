@@ -1,11 +1,12 @@
 # app/repositories/base.py - Base repository classes for CRUD
 # operations with support for soft deletion
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
+from typing import Any, ClassVar, Literal
 from uuid import UUID
 
 from sqlalchemy import Select, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from app.models.base import EntityBase
 
@@ -17,6 +18,9 @@ class BaseRepository[T: EntityBase]:
     """
 
     model: type[T]
+    filter_fields: ClassVar[dict[str, InstrumentedAttribute[Any]]] = {}
+    text_filter_fields: ClassVar[frozenset[str]] = frozenset()
+    sort_fields: ClassVar[dict[str, InstrumentedAttribute[Any]]] = {}
 
     def __init__(self, db: Session) -> None:
         self.db = db
@@ -25,20 +29,60 @@ class BaseRepository[T: EntityBase]:
         """Base query. Subclasses override it to add default filters."""
         return select(self.model)
 
+    def _list_select(self, *, include_deleted: bool = False) -> Select[tuple[T]]:
+        return self._select(include_deleted=include_deleted)
+
+    def _apply_filters(
+        self, stmt: Select[tuple[T]], filters: Mapping[str, object] | None
+    ) -> Select[tuple[T]]:
+        for name, value in (filters or {}).items():
+            if name not in self.filter_fields:
+                raise ValueError(f"Unsupported filter: {name}")
+            column = self.filter_fields[name]
+            if name in self.text_filter_fields:
+                if not isinstance(value, str):
+                    raise ValueError(f"Filter {name} must be a string")
+                stmt = stmt.where(column.icontains(value, autoescape=True))
+            else:
+                stmt = stmt.where(column == value)
+        return stmt
+
     def find_all(
-        self, *, offset: int = 0, limit: int = 100, include_deleted: bool = False
+        self,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        filters: Mapping[str, object] | None = None,
+        sort_by: str = "created_at",
+        sort_order: Literal["asc", "desc"] = "desc",
     ) -> Sequence[T]:
+        columns = {
+            "id": self.model.id,
+            "created_at": self.model.created_at,
+            "updated_at": self.model.updated_at,
+            **self.sort_fields,
+        }
+        if sort_by not in columns:
+            raise ValueError(f"Unsupported sort field: {sort_by}")
+        if sort_order not in ("asc", "desc"):
+            raise ValueError(f"Unsupported sort order: {sort_order}")
+        column = columns[sort_by]
+        ordering = column.asc() if sort_order == "asc" else column.desc()
+        tie_breaker = self.model.id.asc() if sort_order == "asc" else self.model.id.desc()
         stmt = (
-            self._select(include_deleted=include_deleted)
-            .order_by(self.model.created_at.desc())
+            self._apply_filters(self._list_select(include_deleted=include_deleted), filters)
+            .order_by(ordering, tie_breaker)
             .offset(offset)
             .limit(limit)
         )
         return self.db.scalars(stmt).all()
 
-    def count(self, *, include_deleted: bool = False) -> int:
+    def count(
+        self, *, include_deleted: bool = False, filters: Mapping[str, object] | None = None
+    ) -> int:
         stmt = (
-            self._select(include_deleted=include_deleted)
+            self._apply_filters(self._select(include_deleted=include_deleted), filters)
             .with_only_columns(func.count(self.model.id), maintain_column_froms=True)
             .order_by(None)
         )

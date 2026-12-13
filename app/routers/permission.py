@@ -10,6 +10,7 @@ from app.models.audit import PermissionAudit
 from app.models.user import User
 from app.schemas.audit import PermissionHistory
 from app.schemas.base import PaginatedResponse
+from app.schemas.listing import PermissionListQuery
 from app.schemas.permission import PermissionResponse, PermissionResponseAudit
 from app.services.audit_service import AuditService
 from app.services.permission import ServicePermission
@@ -55,10 +56,9 @@ def find_by_id_audit(
 def find_all(
     _: Annotated[User, Depends(require_permission(EnumPermissionAction.READ_PERMISSION))],
     db: DbSession,
-    page: int = Query(1, ge=1),
-    limit: int = Query(20, ge=1, le=100),
+    options: Annotated[PermissionListQuery, Query()],
 ):
-    return ServicePermission(db).list(page=page, limit=limit)
+    return ServicePermission(db).list(query_options=options)
 
 
 @permission.get("/by-action/{action}", response_model=list[PermissionResponse])
