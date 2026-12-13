@@ -47,7 +47,9 @@ def test_simultaneous_failed_logins_lock_account(test_database) -> None:
     def fail_login() -> int:
         with TestClient(app) as worker:
             barrier.wait(timeout=10)
-            return worker.post(url, json={"username": username, "password": "wrong"}).status_code
+            return worker.post(
+                url, json={"username": username, "password": "WrongPassword123!"}
+            ).status_code
 
     try:
         before = datetime.now(UTC)
