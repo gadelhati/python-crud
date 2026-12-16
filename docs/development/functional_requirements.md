@@ -301,8 +301,7 @@ O sistema deverá:
 6.  Permitir associação e remoção de papéis, conforme RF-AUZ-007.
 7.  Restringir operações administrativas às permissões correspondentes.
 8.  Impedir que usuários comuns alterem os próprios papéis.
-9.  Permitir que usuário com papel `admin` gerencie seus próprios
-    papéis, observada a proteção do último administrador ativo.
+9.  Permitir que usuário com papel adequado à gerencia de papeis, altere seus próprios papéis, observada a proteção do último administrador ativo.
 
 ### RF-USR-003 --- Listagem de usuários
 
