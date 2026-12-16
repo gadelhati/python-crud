@@ -28,8 +28,28 @@ def test_password_invalid_length(value):
         V.validate_password(value)
 
 
-@pytest.mark.parametrize("value", ["a" * 12, "a" * 128])
+@pytest.mark.parametrize("value", ["Aa1!" + "a" * 8, "Aa1!" + "a" * 124])
 def test_password_valid_boundaries(value):
+    assert V.validate_password(value) == value
+
+
+@pytest.mark.parametrize(
+    ("value", "missing_class"),
+    [
+        ("a" * 10 + "1!", "uppercase letter"),
+        ("A" * 10 + "1!", "lowercase letter"),
+        ("Aa" + "!" * 10, "number"),
+        ("Aa1" + "a" * 9, "special character"),
+        ("Aaa1" + " " * 8, "special character"),
+    ],
+)
+def test_password_requires_each_character_class(value, missing_class):
+    with pytest.raises(ValueError, match=missing_class):
+        V.validate_password(value)
+
+
+def test_password_accepts_required_classes_with_passphrase_spaces():
+    value = "Abcdefgh1!  "
     assert V.validate_password(value) == value
 
 

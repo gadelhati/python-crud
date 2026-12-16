@@ -37,7 +37,7 @@ def payload():
         "username": f"registered_{suffix}",
         "email": f"registered.{suffix}@example.com",
         "name": "Registered User",
-        "password": "Registered Password 123",
+        "password": "Registered Password 123!",
     }
 
 

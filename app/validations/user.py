@@ -44,6 +44,17 @@ class UserValidation:
                 f"{UserValidation.PASSWORD_MIN_LENGTH} and "
                 f"{UserValidation.PASSWORD_MAX_LENGTH} characters"
             )
+
+        requirements = {
+            "uppercase letter": any(char.isupper() for char in v),
+            "lowercase letter": any(char.islower() for char in v),
+            "number": any(char.isdigit() for char in v),
+            "special character": any(not char.isalnum() and not char.isspace() for char in v),
+        }
+        missing = [label for label, satisfied in requirements.items() if not satisfied]
+        if missing:
+            raise ValueError(f"Password must contain at least one {', '.join(missing)}")
+
         return v
 
     @staticmethod

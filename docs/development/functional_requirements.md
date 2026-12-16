@@ -210,8 +210,8 @@ O sistema deverá:
 
 1.  Exigir senhas com no mínimo 12 caracteres.
 2.  Permitir frases-senha e espaços.
-3.  Permitir letras maiúsculas, minúsculas, números e caracteres
-    especiais, sem exigir combinações específicas.
+3.  Exigir pelo menos uma letra maiúscula, uma letra minúscula, um número
+    e um caractere especial. Espaços não contam como caracteres especiais.
 4.  Rejeitar senhas conhecidas por terem sido comprometidas, quando
     houver mecanismo de verificação disponível.
 5.  Armazenar senhas exclusivamente por hash criptográfico apropriado
@@ -868,10 +868,10 @@ funcionais:
 -   Tempo de expiração configurável para tokens e sessões.
 -   Política de complexidade de senha.
 
-A política de senha funcional já acordada estabelece mínimo de 12
-caracteres e não exige combinações específicas de classes de caracteres.
-O mecanismo de armazenamento deverá utilizar hash apropriado para
-senhas.
+A política de senha funcional estabelece mínimo de 12 caracteres e exige
+pelo menos uma letra maiúscula, uma letra minúscula, um número e um
+caractere especial, sem deixar de permitir frases-senha e espaços. O
+mecanismo de armazenamento deverá utilizar hash apropriado para senhas.
 
 ## 14. Desempenho e experiência de uso
 
