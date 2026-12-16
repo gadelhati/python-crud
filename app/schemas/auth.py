@@ -71,6 +71,26 @@ class PasswordResetConfirmRequest(SchemaBase):
         return UserValidation.validate_password(v)
 
 
+class PasswordChangeRequest(SchemaBase):
+    """Schema for changing the authenticated user's password."""
+
+    model_config = ConfigDict(str_strip_whitespace=False, extra="forbid")
+
+    current_password: str = Field(
+        min_length=1,
+        max_length=UserValidation.PASSWORD_MAX_LENGTH,
+    )
+    new_password: str = Field(
+        min_length=UserValidation.PASSWORD_MIN_LENGTH,
+        max_length=UserValidation.PASSWORD_MAX_LENGTH,
+    )
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password(cls, v: str) -> str:
+        return UserValidation.validate_password(v)
+
+
 class RegistrationRequest(UserBase, UserPasswordRequest):
     model_config = ConfigDict(from_attributes=True, str_strip_whitespace=False, extra="forbid")
 

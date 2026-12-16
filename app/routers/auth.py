@@ -4,10 +4,11 @@ from typing import Annotated
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 
 from app.config import settings
-from app.dependencies import DbSession, oauth2_scheme
+from app.dependencies import AuthenticatedUser, DbSession, oauth2_scheme
 from app.rate_limit import limiter
 from app.schemas.auth import (
     LoginRequest,
+    PasswordChangeRequest,
     PasswordResetConfirmRequest,
     PasswordResetRequest,
     RefreshTokenRequest,
@@ -15,6 +16,7 @@ from app.schemas.auth import (
 )
 from app.services.auth import ServiceAuth
 from app.services.password_reset import ServicePasswordReset
+from app.services.user import ServiceUser
 
 auth = APIRouter(prefix="/login", tags=["Authentication"])
 
@@ -45,6 +47,21 @@ def logout(
         )
 
     ServiceAuth(db).logout(access_token, payload.refresh_token)
+
+
+@auth.post("/password/change", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit(settings.rate_limit_password_reset)
+def change_password(
+    request: Request,
+    payload: PasswordChangeRequest,
+    db: DbSession,
+    current_user: AuthenticatedUser,
+) -> None:
+    ServiceUser(db).change_own_password(
+        current_user.id,
+        payload.current_password,
+        payload.new_password,
+    )
 
 
 @auth.post("/password-reset/request", status_code=status.HTTP_202_ACCEPTED)

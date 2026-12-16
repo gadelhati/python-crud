@@ -234,13 +234,13 @@ O sistema deverá:
 
 ### RF-AUT-009 --- Alteração da própria senha
 
-**Proposta complementar do Claude --- pendente de confirmação:**
-permitir que o usuário autenticado altere a própria senha, informando a
-senha atual e uma nova senha que atenda à política definida no
+O sistema deverá permitir que o usuário autenticado altere a própria senha,
+informando a senha atual e uma nova senha que atenda à política definida no
 RF-AUT-007.
 
-A alteração deverá invalidar as sessões existentes, conforme a regra já
-estabelecida para mudança de senha.
+A alteração deverá invalidar as sessões existentes, incluindo tokens de
+acesso e de atualização, conforme a regra já estabelecida para mudança de
+senha.
 
 ## 5. Usuários
 

@@ -21,7 +21,7 @@ from app.schemas.user import (
     UserUpdateRequest,
 )
 from app.services.base import ServiceBase, ServiceError
-from app.services.password import hash_password
+from app.services.password import hash_password, verify_password
 from app.services.permission_policy import PermissionPolicy
 from app.validations.user import UserValidation
 
@@ -219,11 +219,36 @@ class ServiceUser(ServiceBase[User, UserCreateRequest, UserUpdateRequest, UserRe
         self, user_id: UUID, password: str, current_user_id: UUID | None = None
     ) -> bool:
         user = self._get_or_404(user_id)
+        self._replace_password(user, password, current_user_id)
+        return True
+
+    def change_own_password(
+        self,
+        user_id: UUID,
+        current_password: str,
+        new_password: str,
+    ) -> None:
+        user = self.db.scalar(
+            select(User).where(User.id == user_id, User.deleted_at.is_(None)).with_for_update()
+        )
+        if user is None or not user.is_active or not user.is_verified:
+            raise ServiceError("User inactive or session invalid", code="invalid_token")
+
+        if not verify_password(current_password, user.password):
+            raise ServiceError("Current password is incorrect", code="invalid_credentials")
+
+        self._replace_password(user, new_password, user_id)
+
+    def _replace_password(
+        self,
+        user: User,
+        password: str,
+        current_user_id: UUID | None,
+    ) -> None:
         user.password = hash_password(password)
         user.auth_version += 1
         self._stamp(user, current_user_id)
         self.users.save(user)
-        return True
 
     def unlock_account(self, user_id: UUID, current_user_id: UUID | None = None) -> bool:
         """Manual unlock (admins only)."""

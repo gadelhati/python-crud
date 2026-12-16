@@ -180,3 +180,114 @@ def test_login_resets_expired_lockout_before_counting_attempt(
 
     assert target.failed_login_attempts == 1
     assert target.locked_until is None
+
+
+def test_authenticated_user_can_change_password_and_invalidates_sessions(
+    client, db_session, user_factory
+) -> None:
+    user = user_factory(password="CurrentPassword123!")
+    login = client.post(
+        f"/api/v{settings.api_version}/login",
+        json={"username": user.username, "password": "CurrentPassword123!"},
+    )
+    assert login.status_code == 200
+    access_token = login.json()["access_token"]
+    refresh_token = login.json()["refresh_token"]
+
+    response = client.post(
+        f"/api/v{settings.api_version}/login/password/change",
+        json={
+            "current_password": "CurrentPassword123!",
+            "new_password": "ReplacementPassword123!",
+        },
+        headers={"Authorization": f"Bearer {access_token}"},
+    )
+
+    assert response.status_code == 204
+    db_session.refresh(user)
+    assert user.auth_version == 1
+
+    assert (
+        client.get(
+            f"/api/v{settings.api_version}/user/{user.id}",
+            headers={"Authorization": f"Bearer {access_token}"},
+        ).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            f"/api/v{settings.api_version}/login/refresh",
+            json={"refresh_token": refresh_token},
+        ).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            f"/api/v{settings.api_version}/login",
+            json={"username": user.username, "password": "CurrentPassword123!"},
+        ).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            f"/api/v{settings.api_version}/login",
+            json={"username": user.username, "password": "ReplacementPassword123!"},
+        ).status_code
+        == 200
+    )
+
+
+def test_change_password_requires_authentication_and_current_password(client, user_factory) -> None:
+    user = user_factory(password="CurrentPassword123!")
+    url = f"/api/v{settings.api_version}/login/password/change"
+
+    unauthenticated = client.post(
+        url,
+        json={
+            "current_password": "CurrentPassword123!",
+            "new_password": "ReplacementPassword123!",
+        },
+    )
+    assert unauthenticated.status_code == 401
+
+    login = client.post(
+        f"/api/v{settings.api_version}/login",
+        json={"username": user.username, "password": "CurrentPassword123!"},
+    )
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    incorrect_current_password = client.post(
+        url,
+        json={
+            "current_password": "NotTheCurrentPassword!",
+            "new_password": "ReplacementPassword123!",
+        },
+        headers=headers,
+    )
+
+    assert incorrect_current_password.status_code == 401
+    assert (
+        client.post(
+            f"/api/v{settings.api_version}/login",
+            json={"username": user.username, "password": "CurrentPassword123!"},
+        ).status_code
+        == 200
+    )
+
+
+def test_change_password_rejects_new_password_outside_policy(client, user_factory) -> None:
+    user = user_factory(password="CurrentPassword123!")
+    login = client.post(
+        f"/api/v{settings.api_version}/login",
+        json={"username": user.username, "password": "CurrentPassword123!"},
+    )
+
+    response = client.post(
+        f"/api/v{settings.api_version}/login/password/change",
+        json={
+            "current_password": "CurrentPassword123!",
+            "new_password": "short",
+        },
+        headers={"Authorization": f"Bearer {login.json()['access_token']}"},
+    )
+
+    assert response.status_code == 422
