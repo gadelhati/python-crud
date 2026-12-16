@@ -17,6 +17,7 @@ class PermissionBase(SchemaBase):
     description: str | None = Field(
         default=None, max_length=PermissionValidation.DESCRIPTION_MAX_LENGTH
     )
+    resource: str = Field(min_length=1, max_length=32)
     action: EnumPermissionAction
 
 

@@ -22,3 +22,8 @@ class EnumPermissionAction(StrEnum):
     UPDATE_PERMISSION = "update:permission"
     DELETE_PERMISSION = "delete:permission"
     EXECUTE_PERMISSION = "execute:permission"
+
+    @property
+    def resource(self) -> str:
+        """Return the managed entity named by this permission."""
+        return self.value.partition(":")[2]

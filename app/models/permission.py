@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Enum, String
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from app.enum.permission_action import EnumPermissionAction
 from app.models.base import AuditMixin, Base, IdMixin
@@ -20,6 +20,7 @@ class Permission(Base, IdMixin, AuditMixin):
 
     name: Mapped[str] = mapped_column(String(100), unique=True, index=True)
     description: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    resource: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
 
     action: Mapped[EnumPermissionAction] = mapped_column(
         Enum(
@@ -31,6 +32,15 @@ class Permission(Base, IdMixin, AuditMixin):
         index=True,
         doc="Action type for this permission",
     )
+
+    @validates("action")
+    def set_resource_from_action(
+        self,
+        _: str,
+        action: EnumPermissionAction,
+    ) -> EnumPermissionAction:
+        self.resource = action.resource
+        return action
 
     """Relationships"""
     roles: Mapped[list["Role"]] = relationship(

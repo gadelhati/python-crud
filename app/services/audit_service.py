@@ -128,6 +128,7 @@ class AuditService:
             version_id=revision_id,
             name=permission.name,
             description=permission.description,
+            resource=permission.resource,
             action=permission.action,
             created_at=permission.created_at,
             updated_at=permission.updated_at,

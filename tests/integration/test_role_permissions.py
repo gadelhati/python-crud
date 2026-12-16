@@ -1,6 +1,31 @@
 from app.config import settings
 
 
+def test_permission_catalog_exposes_resource_and_filters_by_managed_entity(
+    client,
+    auth_headers,
+    db_session,
+):
+    from app.enum.permission_action import EnumPermissionAction
+    from app.services.permission import ServicePermission
+
+    ServicePermission(db_session).sync_with_enum()
+
+    for resource in ("user", "role", "permission"):
+        response = client.get(
+            f"/api/v{settings.api_version}/permission",
+            params={"resource": resource, "limit": 100},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 200, response.text
+        items = response.json()["items"]
+        expected = [action for action in EnumPermissionAction if action.resource == resource]
+        assert len(items) == len(expected)
+        assert all(item["resource"] == resource for item in items)
+        assert {item["action"] for item in items} == {action.value for action in expected}
+
+
 def test_update_role_permissions_requires_version(
     client,
     auth_headers,

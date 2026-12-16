@@ -150,6 +150,7 @@ def test_role_and_permission_histories(client, auth_headers, db_session, role_fa
     )
     assert response.status_code == 200, response.text
     assert any(item["permission_id"] == str(permission_id) for item in response.json()["items"])
+    assert any(item["resource"] == "user" for item in response.json()["items"])
 
     deleted = client.delete(
         f"/api/v{settings.api_version}/role/{role_id}/hard", headers=auth_headers

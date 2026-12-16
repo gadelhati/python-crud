@@ -44,6 +44,7 @@ class ServicePermission(ServiceBase[Permission, BaseModel, BaseModel, Permission
                         Permission(
                             name=action.value,
                             action=action,
+                            resource=action.resource,
                         )
                     )
 
