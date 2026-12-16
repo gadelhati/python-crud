@@ -192,6 +192,7 @@ def test_manager_can_change_own_roles_and_cannot_deactivate_last_admin(
     deactivation = client.put(
         f"/api/v{settings.api_version}/user/{admin.id}",
         json={
+            "name": admin.username,
             "username": admin.username,
             "email": admin.email,
             "is_active": False,

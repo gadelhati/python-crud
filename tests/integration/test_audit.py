@@ -18,6 +18,7 @@ def test_user_changes_are_recorded_in_history(client, auth_headers, db_session) 
         f"/api/v{settings.api_version}/user",
         headers=auth_headers,
         json={
+            "name": f"history_{suffix}",
             "username": f"history_{suffix}",
             "email": f"history.{suffix}@example.com",
             "password": "ValidPassword123!",
@@ -79,6 +80,7 @@ def test_role_assignments_are_historical_and_survive_deletion(
         f"/api/v{settings.api_version}/user",
         headers=auth_headers,
         json={
+            "name": f"relations_{suffix}",
             "username": f"relations_{suffix}",
             "email": f"relations.{suffix}@example.com",
             "password": "ValidPassword123!",
@@ -171,6 +173,7 @@ def test_role_and_permission_histories(client, auth_headers, db_session, role_fa
 def test_audit_endpoints_are_admin_only(client, auth_headers, db_session) -> None:
     suffix = uuid4().hex
     regular = User(
+        name=f"audit_regular_{suffix}",
         username=f"audit_regular_{suffix}",
         email=f"audit.regular.{suffix}@example.com",
         password=hash_password("RegularPassword123!"),
