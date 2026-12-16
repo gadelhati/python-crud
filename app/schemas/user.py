@@ -87,6 +87,7 @@ class UserUpdateRequest(UserRequest):
     """Schema for user updates with optimistic locking."""
 
     version_id: int = Field(ge=1)
+    model_config = ConfigDict(extra="forbid")
 
 
 class UserRolesUpdateRequest(SchemaBase):

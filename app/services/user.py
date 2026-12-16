@@ -79,6 +79,12 @@ class ServiceUser(ServiceBase[User, UserCreateRequest, UserUpdateRequest, UserRe
     ) -> UserResponse:
         user = self._get_or_404(id)
         self._check_expected_version(user, dto.version_id)
+        if current_user_id == user.id and "is_active" in dto.model_fields_set:
+            raise ServiceError(
+                "Users cannot change their own activation status",
+                code="forbidden",
+            )
+
         data = dto.model_dump(exclude_unset=True, exclude={"password", "role_ids", "version_id"})
         email_changed = "email" in data and data["email"] != user.email
 

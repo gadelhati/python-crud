@@ -311,7 +311,7 @@ disponibilizar listagem de usuários com paginação, ordenação e filtros.
 
 ### RF-USR-004 --- Consulta e edição dos próprios dados
 
-**Proposta complementar do Claude --- pendente de confirmação:**
+**Proposta complementar incorporada:**
 permitir que qualquer usuário autenticado visualize e edite os próprios
 dados, independentemente das permissões administrativas, respeitando os
 campos que podem ser alterados pelo próprio titular.

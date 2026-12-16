@@ -102,6 +102,60 @@ def test_admin_cannot_permanently_delete_own_account(client, auth_headers, db_se
     assert response.status_code == 400
 
 
+def test_authenticated_user_can_read_and_update_own_profile_but_not_activation(
+    client, user_factory
+) -> None:
+    from tests.conftest import authentication_headers
+
+    user = user_factory()
+    headers = authentication_headers(client, user.username, "UserPassword123!")
+    url = f"/api/v{settings.api_version}/user/{user.id}"
+
+    current = client.get(url, headers=headers)
+    assert current.status_code == 200, current.text
+    assert current.json()["id"] == str(user.id)
+
+    updated = client.put(
+        url,
+        json={
+            "username": user.username,
+            "email": user.email,
+            "name": "Updated by owner",
+            "version_id": current.json()["version_id"],
+        },
+        headers=headers,
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["name"] == "Updated by owner"
+
+    forbidden_update = client.put(
+        url,
+        json={
+            "username": user.username,
+            "email": user.email,
+            "name": "Updated by owner",
+            "is_active": False,
+            "version_id": updated.json()["version_id"],
+        },
+        headers=headers,
+    )
+    assert forbidden_update.status_code == 403
+    assert client.get(url, headers=headers).json()["is_active"] is True
+
+    protected_field_update = client.put(
+        url,
+        json={
+            "username": user.username,
+            "email": user.email,
+            "name": "Updated by owner",
+            "is_verified": False,
+            "version_id": updated.json()["version_id"],
+        },
+        headers=headers,
+    )
+    assert protected_field_update.status_code == 422
+
+
 def test_set_password_increments_auth_version_and_invalidates_tokens(
     client, db_session, user_factory
 ) -> None:
