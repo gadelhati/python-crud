@@ -40,6 +40,7 @@ def test_concurrent_role_removal_cannot_remove_all_active_admins(test_database) 
         db.add(replacement_role)
         users = [
             User(
+                name=username,
                 username=username,
                 email=f"{username}@example.com",
                 password=hash_password(password),
