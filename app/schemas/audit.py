@@ -48,6 +48,7 @@ class PermissionHistory(HistoricalRecord):
     permission_id: UUID
     name: str | None
     description: str | None
+    resource: str | None
     action: EnumPermissionAction | None
     deleted_at: datetime | None
     version: int | None

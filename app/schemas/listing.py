@@ -40,7 +40,8 @@ class RoleListQuery(ListQuery):
 
 
 class PermissionListQuery(ListQuery):
-    sort_by: Literal["id", "created_at", "updated_at", "name", "action"] = "created_at"
+    sort_by: Literal["id", "created_at", "updated_at", "name", "resource", "action"] = "created_at"
     name: str | None = Field(default=None, min_length=1, max_length=100)
     description: str | None = Field(default=None, min_length=1, max_length=255)
+    resource: str | None = Field(default=None, min_length=1, max_length=32)
     action: EnumPermissionAction | None = None

@@ -181,13 +181,14 @@ maximum 100), `sort_by` (default `created_at`) and `sort_order` (`asc` or `desc`
 Equal sort values are ordered by `id` in the same direction. Deleted records are excluded.
 Filters are combined with AND; text filters match substrings case-insensitively and treat
 `%` and `_` literally. Case handling depends on the database and its locale; SQLite's
-default case conversion is limited for non-ASCII text. Boolean and action filters are exact.
+default case conversion is limited for non-ASCII text. Boolean, action and resource filters are
+exact.
 
 | Collection | Filters | Additional sort fields |
 |---|---|---|
 | Users | `username`, `email`, `name`, `is_active`, `is_verified` | `username`, `email`, `is_active`, `is_verified` |
 | Roles | `name`, `description`, `is_default`, `is_system` | `name`, `is_default`, `is_system` |
-| Permissions | `name`, `description`, `action` | `name`, `action` |
+| Permissions | `name`, `description`, `resource`, `action` | `name`, `resource`, `action` |
 
 All three collections also support sorting by `id`, `created_at` and `updated_at`. Invalid
 sort fields or directions return 422. Existing read permissions continue to apply. For example:

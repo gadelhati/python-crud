@@ -139,7 +139,11 @@ class ServiceEmailVerification:
                 if permission is None:
                     try:
                         with self.db.begin_nested():
-                            permission = Permission(name=action.value, action=action)
+                            permission = Permission(
+                                name=action.value,
+                                action=action,
+                                resource=action.resource,
+                            )
                             self.db.add(permission)
                             self.db.flush()
                     except IntegrityError:

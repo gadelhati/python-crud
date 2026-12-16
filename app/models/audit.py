@@ -129,6 +129,7 @@ class PermissionAudit(Base, IdMixin, AuditRecordMixin):
     # Permission fields
     name: Mapped[str] = mapped_column(String(100), nullable=True)
     description: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    resource: Mapped[str | None] = mapped_column(String(32), nullable=True)
     action: Mapped[str | None] = mapped_column(
         Enum(
             EnumPermissionAction,

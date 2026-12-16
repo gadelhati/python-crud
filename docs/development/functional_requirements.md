@@ -301,8 +301,7 @@ O sistema deverá:
 6.  Permitir associação e remoção de papéis, conforme RF-AUZ-007.
 7.  Restringir operações administrativas às permissões correspondentes.
 8.  Impedir que usuários comuns alterem os próprios papéis.
-9.  Permitir que usuário com papel `admin` gerencie seus próprios
-    papéis, observada a proteção do último administrador ativo.
+9.  Permitir que usuário com papel adequado à gerencia de papeis, altere seus próprios papéis, observada a proteção do último administrador ativo.
 
 ### RF-USR-003 --- Listagem de usuários
 
@@ -311,7 +310,7 @@ disponibilizar listagem de usuários com paginação, ordenação e filtros.
 
 ### RF-USR-004 --- Consulta e edição dos próprios dados
 
-**Proposta complementar do Claude --- pendente de confirmação:**
+**Proposta complementar incorporada:**
 permitir que qualquer usuário autenticado visualize e edite os próprios
 dados, independentemente das permissões administrativas, respeitando os
 campos que podem ser alterados pelo próprio titular.

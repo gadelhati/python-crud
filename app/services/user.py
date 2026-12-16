@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.models.email_verification_token import EmailVerificationToken
@@ -35,6 +35,41 @@ class ServiceUser(ServiceBase[User, UserCreateRequest, UserUpdateRequest, UserRe
         self.users = UserRepository(db)
         self.roles = RoleRepository(db)
         super().__init__(db, self.users, UserResponse)
+
+    def _lock_admin_state(self) -> None:
+        state_id = self.db.scalar(
+            select(SystemState.id).where(SystemState.id == 1).with_for_update()
+        )
+        if state_id is None:
+            raise ServiceError("Administrator state is unavailable", code="service_error")
+
+    @staticmethod
+    def _is_active_admin(user: User) -> bool:
+        return (
+            user.is_active
+            and user.deleted_at is None
+            and any(role.name == "admin" and role.deleted_at is None for role in user.roles)
+        )
+
+    def _ensure_admin_remains(self, user: User, will_remain_admin: bool) -> None:
+        if not self._is_active_admin(user) or will_remain_admin:
+            return
+
+        active_admins = self.db.scalar(
+            select(func.count(User.id))
+            .join(User.roles)
+            .where(
+                User.is_active.is_(True),
+                User.deleted_at.is_(None),
+                Role.name == "admin",
+                Role.deleted_at.is_(None),
+            )
+        )
+        if active_admins is not None and active_admins <= 1:
+            raise ServiceError(
+                "The last active administrator cannot be removed",
+                code="conflict",
+            )
 
     def _resolve_roles(self, role_ids: list[UUID]) -> list:
         if len(role_ids) < UserValidation.MIN_ROLES_PER_USER:
@@ -77,8 +112,20 @@ class ServiceUser(ServiceBase[User, UserCreateRequest, UserUpdateRequest, UserRe
         dto: UserUpdateRequest,
         current_user_id: UUID | None = None,
     ) -> UserResponse:
+        deactivating = dto.is_active is False and "is_active" in dto.model_fields_set
+        if deactivating:
+            self._lock_admin_state()
+
         user = self._get_or_404(id)
         self._check_expected_version(user, dto.version_id)
+        if current_user_id == user.id and "is_active" in dto.model_fields_set:
+            raise ServiceError(
+                "Users cannot change their own activation status",
+                code="forbidden",
+            )
+        if deactivating:
+            self._ensure_admin_remains(user, will_remain_admin=False)
+
         data = dto.model_dump(exclude_unset=True, exclude={"password", "role_ids", "version_id"})
         email_changed = "email" in data and data["email"] != user.email
 
@@ -142,6 +189,7 @@ class ServiceUser(ServiceBase[User, UserCreateRequest, UserUpdateRequest, UserRe
         expected_version: int,
         current_user_id: UUID | None = None,
     ) -> UserResponse:
+        self._lock_admin_state()
         user = self._get_or_404(user_id)
         self._check_expected_version(user, expected_version)
         roles = self._resolve_roles(role_ids)
@@ -150,6 +198,13 @@ class ServiceUser(ServiceBase[User, UserCreateRequest, UserUpdateRequest, UserRe
             self.db,
             current_user_id,
             roles,
+        )
+
+        self._ensure_admin_remains(
+            user,
+            will_remain_admin=any(
+                role.name == "admin" and role.deleted_at is None for role in roles
+            ),
         )
 
         user.roles = roles
@@ -246,7 +301,9 @@ class ServiceUser(ServiceBase[User, UserCreateRequest, UserUpdateRequest, UserRe
         )
 
     def soft_delete(self, id: UUID, current_user_id: UUID | None = None) -> bool:
+        self._lock_admin_state()
         user = self._get_or_404(id)
+        self._ensure_admin_remains(user, will_remain_admin=False)
         user.auth_version += 1
         self._stamp(user, current_user_id)
 
@@ -257,6 +314,12 @@ class ServiceUser(ServiceBase[User, UserCreateRequest, UserUpdateRequest, UserRe
             )
 
         return True
+
+    def delete(self, id: UUID) -> bool:
+        self._lock_admin_state()
+        user = self._get_or_404(id, include_deleted=True)
+        self._ensure_admin_remains(user, will_remain_admin=False)
+        return super().delete(id)
 
     def restore(self, id: UUID, current_user_id: UUID | None = None) -> UserResponse:
         user = self.users.restore_by_id(id, restored_by=current_user_id)

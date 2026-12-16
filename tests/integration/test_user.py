@@ -3,6 +3,8 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.config import settings
+from app.enum.permission_action import EnumPermissionAction
+from app.models.role import Role
 from app.models.user import User
 from app.services.user import ServiceUser
 
@@ -100,6 +102,172 @@ def test_admin_cannot_permanently_delete_own_account(client, auth_headers, db_se
         f"/api/v{settings.api_version}/user/{admin_id}/hard", headers=auth_headers
     )
     assert response.status_code == 400
+
+
+def test_last_admin_cannot_remove_own_admin_role_or_soft_delete(
+    client, auth_headers, db_session, role_factory
+) -> None:
+    from app.services.token import decode_access_token
+
+    admin_id = decode_access_token(auth_headers["Authorization"].removeprefix("Bearer "))
+    ordinary_role = role_factory(name=f"ordinary_{uuid4().hex}")
+    url = f"/api/v{settings.api_version}/user/{admin_id}"
+    current = client.get(url, headers=auth_headers)
+    assert current.status_code == 200, current.text
+
+    role_update = client.put(
+        f"{url}/roles",
+        json={"role_ids": [str(ordinary_role.id)], "version_id": current.json()["version_id"]},
+        headers=auth_headers,
+    )
+    assert role_update.status_code == 409
+
+    soft_delete = client.delete(url, headers=auth_headers)
+    assert soft_delete.status_code == 409
+
+    stored = db_session.get(User, admin_id)
+    assert stored is not None
+    assert stored.deleted_at is None
+    assert any(role.name == "admin" for role in stored.roles)
+
+
+def test_admin_can_remove_own_role_when_another_active_admin_remains(
+    client, auth_headers, db_session, role_factory, user_factory
+) -> None:
+    from app.services.token import decode_access_token
+
+    admin_id = decode_access_token(auth_headers["Authorization"].removeprefix("Bearer "))
+    admin_role = db_session.query(Role).filter(Role.name == "admin").first()
+    assert admin_role is not None
+    other_admin = user_factory(roles=[admin_role])
+    ordinary_role = role_factory(name=f"ordinary_{uuid4().hex}")
+    url = f"/api/v{settings.api_version}/user/{admin_id}"
+    current = client.get(url, headers=auth_headers)
+
+    response = client.put(
+        f"{url}/roles",
+        json={"role_ids": [str(ordinary_role.id)], "version_id": current.json()["version_id"]},
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 200, response.text
+    assert [role["id"] for role in response.json()["roles"]] == [str(ordinary_role.id)]
+    assert any(role.name == "admin" for role in other_admin.roles)
+
+
+def test_manager_can_change_own_roles_and_cannot_deactivate_last_admin(
+    client, db_session, user_factory, role_factory, permission_factory
+) -> None:
+    admin_role = db_session.query(Role).filter(Role.name == "admin").first()
+    if admin_role is None:
+        admin_role = Role(
+            name="admin",
+            description="System administrator",
+            is_system=True,
+        )
+        db_session.add(admin_role)
+        db_session.flush()
+    admin = user_factory(roles=[admin_role])
+
+    update_user = permission_factory(EnumPermissionAction.UPDATE_USER)
+    read_user = permission_factory(EnumPermissionAction.READ_USER)
+    manager_role = role_factory(
+        name=f"manager_{uuid4().hex}",
+        permissions=[update_user, read_user],
+    )
+    reader_role = role_factory(
+        name=f"reader_{uuid4().hex}",
+        permissions=[read_user],
+    )
+    manager = user_factory(roles=[manager_role])
+    from tests.conftest import authentication_headers
+
+    manager_headers = authentication_headers(client, manager.username, "UserPassword123!")
+    manager_profile = client.get(
+        f"/api/v{settings.api_version}/user/{manager.id}",
+        headers=manager_headers,
+    )
+    assert manager_profile.status_code == 200, manager_profile.text
+
+    deactivation = client.put(
+        f"/api/v{settings.api_version}/user/{admin.id}",
+        json={
+            "username": admin.username,
+            "email": admin.email,
+            "is_active": False,
+            "version_id": admin.version_id,
+        },
+        headers=manager_headers,
+    )
+    assert deactivation.status_code == 409
+
+    db_session.refresh(admin)
+    assert admin.is_active is True
+
+    role_update = client.put(
+        f"/api/v{settings.api_version}/user/{manager.id}/roles",
+        json={
+            "role_ids": [str(reader_role.id)],
+            "version_id": manager_profile.json()["version_id"],
+        },
+        headers=manager_headers,
+    )
+    assert role_update.status_code == 200, role_update.text
+    assert [role["id"] for role in role_update.json()["roles"]] == [str(reader_role.id)]
+
+
+def test_authenticated_user_can_read_and_update_own_profile_but_not_activation(
+    client, user_factory
+) -> None:
+    from tests.conftest import authentication_headers
+
+    user = user_factory()
+    headers = authentication_headers(client, user.username, "UserPassword123!")
+    url = f"/api/v{settings.api_version}/user/{user.id}"
+
+    current = client.get(url, headers=headers)
+    assert current.status_code == 200, current.text
+    assert current.json()["id"] == str(user.id)
+
+    updated = client.put(
+        url,
+        json={
+            "username": user.username,
+            "email": user.email,
+            "name": "Updated by owner",
+            "version_id": current.json()["version_id"],
+        },
+        headers=headers,
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["name"] == "Updated by owner"
+
+    forbidden_update = client.put(
+        url,
+        json={
+            "username": user.username,
+            "email": user.email,
+            "name": "Updated by owner",
+            "is_active": False,
+            "version_id": updated.json()["version_id"],
+        },
+        headers=headers,
+    )
+    assert forbidden_update.status_code == 403
+    assert client.get(url, headers=headers).json()["is_active"] is True
+
+    protected_field_update = client.put(
+        url,
+        json={
+            "username": user.username,
+            "email": user.email,
+            "name": "Updated by owner",
+            "is_verified": False,
+            "version_id": updated.json()["version_id"],
+        },
+        headers=headers,
+    )
+    assert protected_field_update.status_code == 422
 
 
 def test_set_password_increments_auth_version_and_invalidates_tokens(
