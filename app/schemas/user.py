@@ -13,6 +13,10 @@ from app.validations.user import UserValidation
 class UserBase(SchemaBase):
     """Base schema for user attributes."""
 
+    name: str = Field(
+        min_length=UserValidation.NAME_MIN_LENGTH,
+        max_length=UserValidation.NAME_MAX_LENGTH,
+    )
     username: str = Field(
         min_length=UserValidation.USERNAME_MIN_LENGTH,
         max_length=UserValidation.USERNAME_MAX_LENGTH,
@@ -21,21 +25,16 @@ class UserBase(SchemaBase):
         min_length=UserValidation.EMAIL_MIN_LENGTH,
         max_length=UserValidation.EMAIL_MAX_LENGTH,
     )
-    name: str | None = Field(
-        default=None,
-        min_length=UserValidation.NAME_MIN_LENGTH,
-        max_length=UserValidation.NAME_MAX_LENGTH,
-    )
-
-    @field_validator("username")
-    @classmethod
-    def validate_username(cls, v: str) -> str:
-        return UserValidation.validate_username(v)
 
     @field_validator("name")
     @classmethod
     def validate_names(cls, v: str | None, info) -> str | None:
         return UserValidation.validate_names(v, info.field_name.replace("_", " ").title())
+
+    @field_validator("username")
+    @classmethod
+    def validate_username(cls, v: str) -> str:
+        return UserValidation.validate_username(v)
 
 
 class UserRequest(UserBase):

@@ -110,6 +110,7 @@ def test_non_admin_cannot_assign_system_admin_role(
     response = client.post(
         f"/api/v{settings.api_version}/user",
         json={
+            "name": f"escalation_{suffix}",
             "username": f"escalation_{suffix}",
             "email": f"escalation.{suffix}@example.com",
             "password": "TargetPassword123!",
