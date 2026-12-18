@@ -46,15 +46,15 @@ A alteração local que produzia `timedelta` em `expires_in` foi corrigida com a
 
 | Estado | Requisito | Evidência e lacuna |
 | --- | --- | --- |
-| [ ] Parcial | **RF-AUZ-001** — Modelo RBAC hierárquico | Existem associações N:N em [modelos de junção](../../app/models/join.py), mas [autorização](../../app/dependencies.py) reúne permissões dos papéis associados, sem herança hierárquica. Papel excluído logicamente é ignorado; não há campo `is_active` em Role. |
-| [ ] Parcial | **RF-AUZ-002** — Papéis e hierarquia | O [bootstrap](../../app/services/user.py) cria `admin` e a [confirmação](../../app/services/email_verification.py) provisiona `viewer` quando necessário; não foram encontrados provisionamento de `operator`, `verifier` e `reviewer`, nem herança entre eles. |
+| [ ] Parcial | **RF-AUZ-001** — Modelo RBAC hierárquico | As associações N:N permanecem em [modelos de junção](../../app/models/join.py); [autorização](../../app/dependencies.py) agora acumula permissões pela hierarquia padrão configurada em [role_hierarchy](../../app/services/role_hierarchy.py). Papéis excluídos são ignorados; Role ainda não possui `is_active` nem hierarquia configurável em banco. |
+| [x] Implementado | **RF-AUZ-002** — Papéis e hierarquia | [ServiceRole](../../app/services/role.py) provisiona os cinco papéis padrão e as permissões base durante o startup. Viewer < operator < verifier < reviewer < admin acumula permissões; os papéis padrão são protegidos contra alteração ou exclusão pela API. |
 | [ ] Parcial | **RF-AUZ-003** — Atributos de Role | [Role](../../app/models/role.py) contém identidade, descrição e metadados; usa `deleted_at`, `is_default` e `is_system`, mas não possui `is_active`. |
-| [ ] Parcial | **RF-AUZ-004** — Gerenciar papéis | [Rotas](../../app/routers/role.py) e [serviço](../../app/services/role.py) permitem CRUD e associação de permissões e protegem papéis de sistema. Falta provisionar todos os papéis padrão e implementar hierarquia e administração conforme a matriz. |
-| [ ] Parcial | **RF-AUZ-005** — Catálogo | [Permission](../../app/models/permission.py) agora persiste `resource` separado, derivado do enum atual de ações; a [migração](../../alembic/versions/f83b20a9d641_add_permission_resource.py) preenche registros existentes, e a [API](../../app/routers/permission.py) retorna e permite filtrar o catálogo por entidade (`user`, `role`, `permission`). A sincronização gera entradas a partir do enum e não permite criação manual arbitrária. Continua parcial: o catálogo depende de manutenção manual do [enum](../../app/enum/permission_action.py), que ainda inclui `execute` sem operação correspondente; adicionar rotas/ações não atualiza automaticamente o enum. |
-| [ ] Parcial | **RF-AUZ-006** — Permissões e admin | [Autorização](../../app/dependencies.py) concede acesso automático ao admin e usa ações `ação:recurso`. Viewer é provisionado na confirmação, mas não há matriz hierárquica; o catálogo diverge das operações reais. |
+| [ ] Parcial | **RF-AUZ-004** — Gerenciar papéis | [Rotas](../../app/routers/role.py) e [serviço](../../app/services/role.py) permitem CRUD e associação de permissões, protegendo papéis de sistema. A administração das permissões dos papéis padrão não é permitida pela política de papéis de sistema. |
+| [ ] Parcial | **RF-AUZ-005** — Catálogo | [Permission](../../app/models/permission.py) persiste `resource` separado e a API filtra o catálogo por entidade. As ações de Item (`create/read/update/delete/do/verify/review`) são sincronizadas pelo enum e pelas [migrações](../../alembic/versions/c4d7a928e106_add_items_and_custody_permissions.py). Migrações removem do catálogo ativo permissões `execute:*` legadas e renomeiam ações anteriores do Item, preservando vínculos aplicáveis e snapshots históricos. O catálogo ainda depende de manutenção manual do [enum](../../app/enum/permission_action.py). |
+| [ ] Parcial | **RF-AUZ-006** — Permissões e admin | [Autorização](../../app/dependencies.py) concede acesso automático ao admin e calcula permissões herdadas para os papéis padrão. A matriz do Item está ativa; ainda há divergências entre o catálogo e operações de outros recursos. |
 | [ ] Parcial | **RF-AUZ-007** — Usuários e papéis | N:N e atualização de associações existem em [modelos](../../app/models/join.py) e [serviço](../../app/services/user.py). A proteção do último admin não foi encontrada; usuários com `update:user` podem gerenciar associações sujeitos à [política de delegação](../../app/services/permission_policy.py), inclusive sem proibição geral de alteração dos próprios papéis. |
-| [ ] Parcial | **RF-AUZ-008** — Papéis e permissões | N:N e atualização estão em [modelos](../../app/models/join.py) e [rotas](../../app/routers/role.py); admin tem acesso automático. A gestão também pode ser delegada por `update:role` sob política de permissões. A confirmação recusa viewer com permissões além de `read:user` e `read:role`, portanto a ampliação prevista na baseline ainda precisa ser reconciliada com a segurança do autocadastro. |
-| [ ] Parcial | **RF-AUZ-009** — Verificação de autorização | [Dependências](../../app/dependencies.py), [rotas](../../app/routers/) e [tratamento de erros](../../app/handlers/exceptions.py) implementam verificações, 401 e 403. As rotas de usuário aceitam acesso ao próprio registro sem a permissão correspondente; não há hierarquia nem estado ativo de papel independente da exclusão. |
+| [ ] Parcial | **RF-AUZ-008** — Papéis e permissões | N:N e atualização permanecem em [modelos](../../app/models/join.py) e [rotas](../../app/routers/role.py). A herança fornece as permissões do Item e o viewer confirmado recebe somente leitura de usuário, papel e Item; papéis padrão são protegidos. |
+| [ ] Parcial | **RF-AUZ-009** — Verificação de autorização | [Dependências](../../app/dependencies.py) e [rotas](../../app/routers/item.py) verificam as permissões efetivas do fluxo. As rotas de usuário ainda permitem acesso próprio sem a permissão correspondente; Role não tem estado `is_active` independente da exclusão. |
 | [ ] Não implementado | **RF-AUZ-010** — Interface conforme permissões | Proposta incorporada para validação; não foi encontrada interface funcional em [templates](../../app/templates/) ou [static](../../app/static/). A proteção de servidor existe independentemente da interface. |
 | [ ] Fora do escopo inicial | **RF-AUZ-011** — Escalada por nível | Pendente de definição. A [política atual](../../app/services/permission_policy.py) restringe delegação a permissões possuídas e reserva papéis de sistema, mas não compara níveis hierárquicos. |
 | [ ] Parcial | **RF-AUZ-012** — Último administrador | A [rota](../../app/routers/user.py) impede exclusão física da própria conta admin, mas não foi encontrada proteção geral contra exclusão lógica, desativação ou remoção do papel do último admin ativo. |
@@ -63,45 +63,45 @@ A alteração local que produzia `timedelta` em `expires_in` foi corrigida com a
 
 | Estado | Requisito | Evidência e lacuna |
 | --- | --- | --- |
-| [ ] Parcial | **RF-RES-001** — Definição de recursos | `User`, `Role` e `Permission` têm [modelos próprios](../../app/models/) e rotas; o catálogo, porém, deriva de um [enum manual](../../app/enum/permission_action.py), não das operações efetivamente expostas. |
-| [ ] Parcial | **RF-RES-002** — Operações CRUD | [Rotas de usuário](../../app/routers/user.py) e [papel](../../app/routers/role.py) fornecem CRUD, exclusão lógica e física. As exclusões físicas não usam uma permissão `purge` específica; catálogo e operações expostas divergem. |
-| [ ] Parcial | **RF-RES-003** — Consulta | [Repositório base](../../app/repositories/base.py) oculta excluídos e pagina com ordenação fixa; [rotas de usuário](../../app/routers/user.py) e [papel](../../app/routers/role.py) verificam permissões. Busca e filtros não estão expostos nas listagens gerais. |
-| [ ] Parcial | **RF-RES-004** — Exclusão lógica e restauração | Há soft delete e restore em [repositório](../../app/repositories/base.py), [usuários](../../app/routers/user.py) e [papéis](../../app/routers/role.py). As listagens `/audit` incluem ativos e excluídos, não são listagens exclusivas de excluídos; restauração de papéis exige `update:role`, não exclusivamente admin. Permission é somente leitura na API. |
-| [ ] Parcial | **RF-RES-005** — Exclusão física | Há endpoints `/hard` separados para usuários e papéis, com histórico tratado pelos [eventos de auditoria](../../app/services/audit_events.py). Usuários exigem admin e papéis `delete:role`, não uma permissão específica `purge`; testes de auditoria passaram em SQLite. |
+| [ ] Parcial | **RF-RES-001** — Definição de recursos | `User`, `Role`, `Permission` e `Item` têm modelos e rotas próprias. O catálogo ainda deriva de um [enum manual](../../app/enum/permission_action.py), não da descoberta automática de operações. |
+| [ ] Parcial | **RF-RES-002** — Operações CRUD | As rotas de [usuário](../../app/routers/user.py), [papel](../../app/routers/role.py) e [Item](../../app/routers/item.py) oferecem operações de gestão. Exclusões físicas não usam permissão `purge` específica. |
+| [x] Implementado | **RF-RES-003** — Consulta | O Item possui listagem paginada, busca textual pelo nome, filtro por estado e ordenação; registros excluídos são omitidos por padrão. |
+| [ ] Parcial | **RF-RES-004** — Exclusão lógica e restauração | Item, usuários e papéis oferecem soft delete e restauração; listagens `/audit` também incluem excluídos. A restauração de Item exige `update:item`. |
+| [ ] Parcial | **RF-RES-005** — Exclusão física | Item tem exclusão física restrita ao administrador e mantém os registros históricos centralizados. Outros recursos continuam com as políticas já descritas; não há permissão `purge` específica. |
 
 ## Fluxo de verificação e aprovação
 
-Não foi encontrado recurso de negócio configurado com estados, transições ou permissões `verify`/`approve` nas [rotas](../../app/routers/), [modelos](../../app/models/) e [enum de permissões](../../app/enum/permission_action.py). As operações CRUD genéricas existentes não comprovam a implementação desse fluxo.
+O recurso [Item](../../app/models/item.py) implementa etapas de custódia com permissões específicas e histórico. Seu fluxo é `draft` → `done` → `verified` → `reviewed`; não há rejeição, justificativa nem transferência de custódia entre responsáveis.
 
 | Estado | Requisito | Trabalho restante |
 | --- | --- | --- |
-| [ ] Não implementado | **RF-FLW-001** — Criação em rascunho | Definir recurso aplicável, validar campos e criar registro em rascunho. |
-| [ ] Não implementado | **RF-FLW-002** — Consulta individual | Disponibilizar consulta do recurso sujeito ao fluxo. |
-| [ ] Não implementado | **RF-FLW-003** — Listagem | Paginar, ordenar e filtrar inclusive por status e autor, com busca textual. |
-| [ ] Não implementado | **RF-FLW-004** — Edição | Autorizar edição de rascunho/rejeitado sem restrição de autor. |
-| [ ] Não implementado | **RF-FLW-005** — Submissão | Implementar transição para verificação. |
-| [ ] Não implementado | **RF-FLW-006** — Verificação | Implementar verificação/rejeição, permissão e justificativa obrigatória. |
-| [ ] Não implementado | **RF-FLW-007** — Aprovação | Implementar aprovação/rejeição, permissão e justificativa obrigatória. |
-| [ ] Não implementado | **RF-FLW-008** — Correção | Permitir corrigir e ressubmeter registros rejeitados. |
-| [ ] Não implementado | **RF-FLW-009** — Reinício | Retornar registro verificado a rascunho ao editar. |
-| [ ] Não implementado | **RF-FLW-010** — Imutabilidade | Impedir edição após aprovação. |
-| [ ] Não implementado | **RF-FLW-011** — Exclusão | Aplicar regras gerais e definir política específica para aprovados. |
+| [x] Implementado | **RF-FLW-001** — Criação em rascunho | Item exige nome e inicia em `draft`. |
+| [x] Implementado | **RF-FLW-002** — Consulta individual | A rota autenticada consulta um Item por UUID com `read:item`. |
+| [ ] Parcial | **RF-FLW-003** — Listagem | A API pagina, ordena, filtra por estado e busca pelo nome; não oferece filtro por autor. |
+| [ ] Parcial | **RF-FLW-004** — Edição | Edição por operadores é permitida antes de `reviewed`; estados intermediários retornam a `draft`. Não há estado rejeitado. |
+| [ ] Parcial | **RF-FLW-005** — Submissão | O operador registra `done`, sem etapa separada de submissão. |
+| [ ] Parcial | **RF-FLW-006** — Verificação | `verifier` pode avançar `done` para `verified`; rejeição e justificativa não foram especificadas nem implementadas. |
+| [ ] Parcial | **RF-FLW-007** — Aprovação | `reviewer` pode avançar `verified` para `reviewed`; rejeição e justificativa não foram especificadas nem implementadas. |
+| [ ] Não implementado | **RF-FLW-008** — Correção | Não há estado rejeitado nem fluxo de ressubmissão. |
+| [x] Implementado | **RF-FLW-009** — Reinício | Editar um Item antes de `reviewed` reinicia o estado em `draft`. |
+| [x] Implementado | **RF-FLW-010** — Imutabilidade | Item em `reviewed` não pode ser editado pela API. |
+| [ ] Parcial | **RF-FLW-011** — Exclusão | Exclusão lógica é autorizada por `delete:item` e exclusão física exige admin; não foi definida regra distinta para `reviewed`. |
 | [ ] Parcial | **RF-FLW-012** — Mensagens | [Tratamento de erros](../../app/handlers/exceptions.py) padroniza erros da API; não há interface ou mensagens específicas do fluxo. |
-| [ ] Não implementado | **RF-FLW-013** — Acúmulo de funções | Implementar hierarquia cumulativa e transições sem impor segregação adicional não aprovada. |
+| [x] Implementado | **RF-FLW-013** — Acúmulo de funções | O sistema acumula permissões na ordem viewer < operator < verifier < reviewer; admin mantém acesso automático. Não foi adicionada segregação de funções. |
 | [ ] Fora do escopo inicial | **RF-FLW-014** — Importação/exportação | Opcional; inclusão de CSV/JSON depende de decisão. |
-| [ ] Fora do escopo inicial | **RF-FLW-015** — Concorrência | Opcional. Há controle otimista para entidades existentes em [AuditMixin](../../app/models/base.py) e testes em [test_optimistic_locking.py](../../tests/concurrency/test_optimistic_locking.py); não existe recurso de fluxo para verificar sua aplicação. |
+| [x] Implementado | **RF-FLW-015** — Concorrência | Transições e edição de Item exigem `version_id` e usam controle otimista de [AuditMixin](../../app/models/base.py). |
 
 ## Auditoria
 
 | Estado | Requisito | Evidência e lacuna |
 | --- | --- | --- |
 | [ ] Parcial | **RF-AUD-001** — Histórico de versões | [Eventos ORM](../../app/services/audit_events.py) registram entidades e associações na transação; [serviço](../../app/services/audit_service.py) registra operação, ator e snapshots e expõe histórico por registro. Não foi encontrada API de diferenças entre versões; SQL direto e operações bulk podem não gerar eventos ORM. |
-| [ ] Parcial | **RF-AUD-002** — Abrangência | Os eventos cobrem `User`, `Role`, `Permission`, `UserRole` e `RolePermission`; não há recurso de fluxo ou mecanismo automático para outros modelos futuros. |
+| [ ] Parcial | **RF-AUD-002** — Abrangência | Os eventos agora cobrem também `Item`; novos modelos ainda precisam ser incluídos explicitamente no sistema de auditoria. |
 | [ ] Parcial | **RF-AUD-003** — Eventos de autenticação | Proposta para validação. [Serviço de autenticação](../../app/services/auth.py) registra avisos de falha e atualiza `last_login`; não foi encontrado registro estruturado de sucesso e falha com IP. Política de retenção e privacidade depende de decisão. |
 | [ ] Parcial | **RF-AUD-004** — Autoria e datas | [AuditMixin](../../app/models/base.py) e [serviços](../../app/services/) incluem metadados; a atribuição de ator em operações internas e de autenticação não está demonstrada para todos os eventos. |
-| [ ] Não implementado | **RF-AUD-005** — Transições | O fluxo e seu histórico de transições, incluindo justificativa, não foram encontrados. |
-| [ ] Não implementado | **RF-AUD-006** — Imutabilidade do histórico de transições | O histórico de transições não existe; a política de imutabilidade geral permanece pendente e não se deve confundir ausência de API de alteração com proteção contra alteração direta no banco. |
-| [ ] Parcial | **RF-AUD-007** — Consulta e filtros | [Rotas de usuários](../../app/routers/user.py), [papéis](../../app/routers/role.py) e [permissões](../../app/routers/permission.py) expõem histórico paginado por registro. O histórico de transições e seus filtros propostos não existem. |
+| [x] Implementado | **RF-AUD-005** — Transições | Mudanças de estado do Item geram snapshots auditáveis com operação, autor e versão, na mesma transação. Não há justificativa porque rejeição não foi incluída. |
+| [ ] Parcial | **RF-AUD-006** — Imutabilidade do histórico de transições | A API não permite alterar snapshots e grava eventos na transação; alterações diretas no banco ainda não são impedidas por mecanismo de imutabilidade. |
+| [ ] Parcial | **RF-AUD-007** — Consulta e filtros | Histórico paginado está disponível para Item e entidades existentes por rotas restritas a admin; ainda não há diferenças entre versões nem filtros adicionais. |
 | [ ] Parcial | **RF-AUD-008** — Autorização de auditoria | As rotas existentes exigem `AdminUser`; não há `read:audit` no [enum](../../app/enum/permission_action.py), delegação dessa leitura ou consulta de diferenças. |
 
 ## Sequência proposta
@@ -111,9 +111,9 @@ Prioridades sugeridas para planejamento; não autorizam mudança da baseline nem
 1. **Completar proteção de autenticação:** ajustar bloqueio para 15 minutos e testar concorrência real em PostgreSQL. A emissão de tokens foi corrigida e testada em SQLite. Abrange RF-AUT-001 e 008.
 2. **Preservar acesso administrativo:** proteger o último admin ativo em exclusão, desativação e alteração de papéis, inclusive sob concorrência; alinhar restauração e `purge` às permissões aprovadas. Abrange RF-AUZ-007/012 e RF-RES-004/005.
 3. **Validar identidade e cadastro:** recuperação iniciada por administrador foi implementada. Validar concorrência da confirmação em PostgreSQL e planejar a confirmação de contas existentes. Abrange RF-AUT-005/006.
-4. **Alinhar RBAC:** provisionar os cinco papéis, modelar herança e matriz, reconciliar catálogo com operações reais e revisar políticas de delegação. Incluir testes de autorização e migrações para alterações de esquema. Abrange RF-AUZ-001 a 009 e RF-RES-001/002.
+4. **Alinhar RBAC:** os cinco papéis e a herança padrão foram implementados para Item. Permanecem a revisão das políticas de delegação, da administração de papéis padrão e do catálogo geral. Abrange RF-AUZ-001 a 009 e RF-RES-001/002.
 5. **Completar CRUD e auditoria:** decidir padrões de listagem; oferecer consulta de excluídos, diferenças entre versões e `read:audit` se a baseline for mantida. Preservar histórico e transações. Abrange RF-USR-003, RF-RES-003 a 005 e RF-AUD-001/007/008.
-6. **Implementar fluxo em recurso definido:** acordar recurso e política de exclusão de aprovados; criar estados, transições, permissões, justificativas e histórico imutável, com testes de regras e concorrência aplicáveis. Abrange RF-FLW-001 a 013 e RF-AUD-005/006.
+6. **Completar o fluxo do Item:** decidir se é necessário adicionar rejeição, justificativa, filtro por autor, transferência entre responsáveis e proteção contra alteração direta do histórico. Abrange RF-FLW-003 a 008/011 e RF-AUD-006.
 7. **Tratar propostas condicionais:** decidir perfil próprio, alteração de senha, apresentação de permissões, eventos de autenticação, retenção, importação/exportação e opções futuras antes de incluí-los como entregas obrigatórias.
 
 ## Decisões e inconsistências da especificação

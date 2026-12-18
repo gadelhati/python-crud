@@ -66,6 +66,7 @@ def test_registration_confirmation_and_login(client, db_session, confirmation_ma
     assert {permission.action for permission in user.roles[0].permissions} == {
         EnumPermissionAction.READ_USER,
         EnumPermissionAction.READ_ROLE,
+        EnumPermissionAction.READ_ITEM,
     }
     assert (
         client.post(f"{base}/registration/confirmation/confirm", json={"token": token}).status_code
@@ -175,16 +176,18 @@ def test_existing_admin_must_confirm_without_losing_roles(
 
 
 def test_confirmation_rejects_privileged_viewer_without_consuming_token(
-    client, db_session, role_factory, permission_factory, confirmation_mail, payload
+    client, db_session, permission_factory, confirmation_mail, payload
 ):
     unsafe = permission_factory(EnumPermissionAction.UPDATE_USER)
-    viewer = role_factory(name="viewer", permissions=[unsafe])
+    viewer = db_session.query(Role).filter(Role.name == "viewer").one()
+    viewer.permissions.append(unsafe)
+    db_session.flush()
     base = f"/api/v{settings.api_version}/registration"
     assert client.post(base, json=payload).status_code == 202
     token = confirmation_mail[-1][1]
     assert client.post(f"{base}/confirmation/confirm", json={"token": token}).status_code == 409
     db_session.refresh(viewer)
-    viewer.permissions.clear()
+    viewer.permissions.remove(unsafe)
     db_session.flush()
     assert client.post(f"{base}/confirmation/confirm", json={"token": token}).status_code == 204
 

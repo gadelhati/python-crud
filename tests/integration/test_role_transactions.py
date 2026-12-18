@@ -35,7 +35,7 @@ def independent_role_client(tmp_path, monkeypatch) -> Generator[tuple[TestClient
         username="transaction_admin",
         email="transaction-admin@example.com",
         password="hashed_password",
-        roles=[Role(name="admin")],
+        roles=[Role(name="admin", is_system=True)],
     )
     with Session(engine, expire_on_commit=False) as db:
         db.add(admin)

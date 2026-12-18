@@ -11,7 +11,7 @@ def test_permission_catalog_exposes_resource_and_filters_by_managed_entity(
 
     ServicePermission(db_session).sync_with_enum()
 
-    for resource in ("user", "role", "permission"):
+    for resource in ("user", "role", "permission", "item"):
         response = client.get(
             f"/api/v{settings.api_version}/permission",
             params={"resource": resource, "limit": 100},
@@ -24,6 +24,13 @@ def test_permission_catalog_exposes_resource_and_filters_by_managed_entity(
         assert len(items) == len(expected)
         assert all(item["resource"] == resource for item in items)
         assert {item["action"] for item in items} == {action.value for action in expected}
+
+    legacy = client.get(
+        f"/api/v{settings.api_version}/permission",
+        params={"resource": "user", "limit": 100},
+        headers=auth_headers,
+    )
+    assert all(not item["action"].startswith("execute:") for item in legacy.json()["items"])
 
 
 def test_update_role_permissions_requires_version(

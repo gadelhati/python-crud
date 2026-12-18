@@ -16,6 +16,7 @@ from app.models.revoked_token import RevokedToken
 from app.models.user import User
 from app.repositories.user import UserRepository
 from app.services.base import ServiceError
+from app.services.role_hierarchy import effective_permissions
 from app.services.token import (
     decode_access_token_claims_with_version,
 )
@@ -110,12 +111,7 @@ def _has_permission(
     if _is_admin(user):
         return True
 
-    return any(
-        permission.action == required_action
-        for role in user.roles
-        if role.deleted_at is None
-        for permission in role.permissions
-    )
+    return required_action in effective_permissions(user.roles)
 
 
 def require_admin(current_user: AuthenticatedUser) -> User:

@@ -15,6 +15,7 @@ from app.rate_limit import limiter
 from app.routers.api import api
 from app.services.auth import ServiceAuth
 from app.services.permission import ServicePermission
+from app.services.role import ServiceRole
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +29,7 @@ async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
     with SessionLocal() as db:
         try:
             ServicePermission(db).sync_with_enum()
+            ServiceRole(db).sync_hierarchy()
             ServiceAuth(db).purge_expired_tokens()
             db.commit()
 

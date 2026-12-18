@@ -13,6 +13,8 @@ from app.models.audit import (
     UserAudit,
     UserRolesAudit,
 )
+from app.models.item import Item
+from app.models.item_audit import ItemAudit
 from app.models.permission import Permission
 from app.models.role import Role
 from app.models.user import User
@@ -25,7 +27,12 @@ class AuditService:
     def list_history(
         session: Session,
         model: type[
-            UserAudit | RoleAudit | PermissionAudit | UserRolesAudit | RolePermissionsAudit
+            UserAudit
+            | RoleAudit
+            | PermissionAudit
+            | UserRolesAudit
+            | RolePermissionsAudit
+            | ItemAudit
         ],
         key: InstrumentedAttribute[UUID],
         entity_id: UUID,
@@ -137,6 +144,26 @@ class AuditService:
             updated_by=permission.updated_by,
             deleted_by=permission.deleted_by,
             version=permission.version_id,
+        )
+        session.add(audit_record)
+
+    @staticmethod
+    def audit_item(session: Session, item: Item, operation: str = "snapshot") -> None:
+        """Create an audit record for an item and its custody status."""
+        central, revision_id = AuditService._identity(session, "item", operation)
+        audit_record = ItemAudit(
+            entity_audit=central,
+            item_id=item.id,
+            version_id=revision_id,
+            name=item.name,
+            status=item.status.value,
+            created_at=item.created_at,
+            updated_at=item.updated_at,
+            deleted_at=item.deleted_at,
+            created_by=item.created_by,
+            updated_by=item.updated_by,
+            deleted_by=item.deleted_by,
+            version=item.version_id,
         )
         session.add(audit_record)
 

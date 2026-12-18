@@ -6,6 +6,7 @@ from app.models.permission import Permission
 from app.models.role import Role
 from app.repositories.user import UserRepository
 from app.services.base import ServiceError
+from app.services.role_hierarchy import effective_permissions
 
 
 class PermissionPolicy:
@@ -37,7 +38,7 @@ class PermissionPolicy:
         if any(role.name == "admin" for role in active_roles):
             return None
 
-        return {permission.action for role in active_roles for permission in role.permissions}
+        return effective_permissions(active_roles)
 
     @classmethod
     def ensure_can_assign_roles(

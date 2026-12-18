@@ -12,7 +12,6 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, declared_attr, mapped_column, relationship
 
-from app.enum.permission_action import EnumPermissionAction
 from app.models.base import Base, EntityBase, IdMixin
 
 
@@ -132,9 +131,32 @@ class PermissionAudit(Base, IdMixin, AuditRecordMixin):
     resource: Mapped[str | None] = mapped_column(String(32), nullable=True)
     action: Mapped[str | None] = mapped_column(
         Enum(
-            EnumPermissionAction,
+            "create:user",
+            "read:user",
+            "update:user",
+            "delete:user",
+            "execute:user",
+            "create:role",
+            "read:role",
+            "update:role",
+            "delete:role",
+            "execute:role",
+            "create:permission",
+            "read:permission",
+            "update:permission",
+            "delete:permission",
+            "execute:permission",
+            "create:item",
+            "read:item",
+            "update:item",
+            "delete:item",
+            "execute:item",
+            "submit:item",
+            "do:item",
+            "verify:item",
+            "approve:item",
+            "review:item",
             name="enum_permission_action",
-            values_callable=lambda x: [e.value for e in x],
         ),
         nullable=True,
     )

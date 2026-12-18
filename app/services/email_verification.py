@@ -25,7 +25,11 @@ from app.services.password import hash_password
 
 logger = logging.getLogger(__name__)
 GENERIC_RESPONSE = "If the account is eligible, confirmation instructions will be sent."
-VIEWER_ACTIONS = {EnumPermissionAction.READ_USER, EnumPermissionAction.READ_ROLE}
+VIEWER_ACTIONS = {
+    EnumPermissionAction.READ_USER,
+    EnumPermissionAction.READ_ROLE,
+    EnumPermissionAction.READ_ITEM,
+}
 
 
 class ServiceEmailVerification:
@@ -121,45 +125,47 @@ class ServiceEmailVerification:
 
     def _viewer_role(self) -> Role:
         role = self.db.scalar(select(Role).where(Role.name == "viewer"))
-        created = False
         if role is None:
             try:
                 with self.db.begin_nested():
-                    role = Role(name="viewer", description="Default viewer")
+                    role = Role(
+                        name="viewer",
+                        description="Default viewer",
+                        is_default=True,
+                        is_system=True,
+                    )
                     self.db.add(role)
                     self.db.flush()
-                    created = True
             except IntegrityError:
                 role = self.db.scalar(select(Role).where(Role.name == "viewer"))
             if role is None:
                 raise ServiceError("Could not provision viewer role", code="conflict")
-        if created:
-            for action in sorted(VIEWER_ACTIONS):
-                permission = self.db.scalar(select(Permission).where(Permission.action == action))
-                if permission is None:
-                    try:
-                        with self.db.begin_nested():
-                            permission = Permission(
-                                name=action.value,
-                                action=action,
-                                resource=action.resource,
-                            )
-                            self.db.add(permission)
-                            self.db.flush()
-                    except IntegrityError:
-                        permission = self.db.scalar(
-                            select(Permission).where(Permission.action == action)
-                        )
-                if permission is None:
-                    raise ServiceError("Could not provision viewer permission", code="conflict")
-                if permission not in role.permissions:
-                    role.permissions.append(permission)
         if role.deleted_at is not None or any(
             permission.action not in VIEWER_ACTIONS for permission in role.permissions
         ):
             raise ServiceError(
                 "Viewer role is unavailable or has unsafe permissions", code="conflict"
             )
+        for action in sorted(VIEWER_ACTIONS):
+            permission = self.db.scalar(select(Permission).where(Permission.action == action))
+            if permission is None:
+                try:
+                    with self.db.begin_nested():
+                        permission = Permission(
+                            name=action.value,
+                            action=action,
+                            resource=action.resource,
+                        )
+                        self.db.add(permission)
+                        self.db.flush()
+                except IntegrityError:
+                    permission = self.db.scalar(
+                        select(Permission).where(Permission.action == action)
+                    )
+            if permission is None:
+                raise ServiceError("Could not provision viewer permission", code="conflict")
+            if permission not in role.permissions:
+                role.permissions.append(permission)
         return role
 
     def confirm(self, raw_token: str) -> None:

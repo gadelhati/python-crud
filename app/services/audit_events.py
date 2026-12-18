@@ -3,6 +3,7 @@
 from sqlalchemy import event, inspect
 from sqlalchemy.orm import Session
 
+from app.models.item import Item
 from app.models.permission import Permission
 from app.models.role import Role
 from app.models.user import User
@@ -21,7 +22,7 @@ def capture_audit_changes(session: Session, flush_context, instances) -> None:
         links[(kind, id(left), id(right), operation)] = (kind, left, right, operation)
 
     for obj in candidates:
-        if not isinstance(obj, (User, Role, Permission)):
+        if not isinstance(obj, (User, Role, Permission, Item)):
             continue
         state = inspect(obj)
         if obj in deleted:
@@ -32,6 +33,8 @@ def capture_audit_changes(session: Session, flush_context, instances) -> None:
             deleted_history = state.attrs.deleted_at.history
             if deleted_history.has_changes():
                 operation = "soft_delete" if obj.deleted_at is not None else "restore"
+            elif isinstance(obj, Item) and state.attrs.status.history.has_changes():
+                operation = "reset_to_draft" if obj.status.value == "draft" else obj.status.value
             else:
                 operation = "update"
         if obj in new or obj in deleted or session.is_modified(obj, include_collections=False):
@@ -43,7 +46,7 @@ def capture_audit_changes(session: Session, flush_context, instances) -> None:
         elif isinstance(obj, Role):
             relations.append(("user_role", obj, state.attrs.users.history, True))
             relations.append(("role_permission", obj, state.attrs.permissions.history, False))
-        else:
+        elif isinstance(obj, Permission):
             relations.append(("role_permission", obj, state.attrs.roles.history, True))
 
         for kind, owner, history, reverse in relations:
@@ -63,7 +66,7 @@ def capture_audit_changes(session: Session, flush_context, instances) -> None:
                     add_link("user_role", user, obj, "remove")
                 for permission in obj.permissions:
                     add_link("role_permission", obj, permission, "remove")
-            else:
+            elif isinstance(obj, Permission):
                 for role in obj.roles:
                     add_link("role_permission", role, obj, "remove")
 
@@ -78,8 +81,10 @@ def persist_audit_changes(session: Session, flush_context) -> None:
             AuditService.audit_user(session, entity, operation)
         elif isinstance(entity, Role):
             AuditService.audit_role(session, entity, operation)
-        else:
+        elif isinstance(entity, Permission):
             AuditService.audit_permission(session, entity, operation)
+        else:
+            AuditService.audit_item(session, entity, operation)
     for kind, left, right, operation in links:
         if kind == "user_role":
             AuditService.audit_user_role_assignment(session, left.id, right.id, operation=operation)

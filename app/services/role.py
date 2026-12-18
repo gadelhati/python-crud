@@ -1,14 +1,17 @@
 # app/services/role.py - Service for handling role-related business logic
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.models.permission import Permission
 from app.models.role import Role
 from app.repositories.permission import PermissionRepository
 from app.repositories.role import RoleRepository
 from app.schemas.role import RoleRequest, RoleResponse, RoleUpdateRequest
 from app.services.base import ServiceBase, ServiceError
 from app.services.permission_policy import PermissionPolicy
+from app.services.role_hierarchy import ROLE_HIERARCHY, ROLE_PERMISSIONS
 from app.validations.role import RoleValidation
 
 
@@ -31,9 +34,9 @@ class ServiceRole(ServiceBase[Role, RoleRequest, RoleUpdateRequest, RoleResponse
         dto: RoleRequest,
         current_user_id: UUID | None = None,
     ) -> RoleResponse:
-        if dto.name.casefold() == "admin":
+        if dto.name.casefold() in ROLE_HIERARCHY:
             raise ServiceError(
-                "The admin role name is reserved",
+                "Built-in role names are reserved",
                 code="invalid_operation",
             )
 
@@ -89,9 +92,9 @@ class ServiceRole(ServiceBase[Role, RoleRequest, RoleUpdateRequest, RoleResponse
                 current_user_id,
             )
 
-        if "name" in data and data["name"].casefold() == "admin":
+        if "name" in data and data["name"].casefold() in ROLE_HIERARCHY:
             raise ServiceError(
-                "The admin role name is reserved",
+                "Built-in role names are reserved",
                 code="invalid_operation",
             )
 
@@ -161,6 +164,70 @@ class ServiceRole(ServiceBase[Role, RoleRequest, RoleUpdateRequest, RoleResponse
 
     def get_default_roles(self, include_deleted: bool = False) -> list[RoleResponse]:
         return [self._to_dto(r) for r in self.roles.find_defaults(include_deleted=include_deleted)]
+
+    def sync_hierarchy(self) -> None:
+        """Provision the built-in roles and their direct permissions idempotently."""
+
+        def synchronize() -> None:
+            for role_name in ROLE_HIERARCHY:
+                role = self.roles.find_by_name(role_name, include_deleted=True)
+                if role is None:
+                    role = Role(
+                        name=role_name,
+                        description=f"Built-in {role_name} role",
+                        is_default=role_name == "viewer",
+                        is_system=True,
+                    )
+                    self.db.add(role)
+                    self.db.flush()
+                elif not role.is_system and (
+                    role_name != "viewer"
+                    or any(
+                        permission.action not in ROLE_PERMISSIONS["viewer"]
+                        for permission in role.permissions
+                    )
+                ):
+                    raise ServiceError(
+                        f"Role name '{role_name}' is reserved for the built-in hierarchy",
+                        code="conflict",
+                    )
+
+                if role.deleted_at is not None:
+                    role.deleted_at = None
+                    role.deleted_by = None
+                role.is_system = True
+                role.is_default = role_name == "viewer"
+
+                expected_actions = ROLE_PERMISSIONS[role_name]
+                unexpected_actions = {
+                    permission.action
+                    for permission in role.permissions
+                    if permission.action not in expected_actions
+                }
+                if unexpected_actions:
+                    raise ServiceError(
+                        f"Built-in role '{role_name}' has permissions outside its hierarchy",
+                        code="conflict",
+                    )
+
+                for action in expected_actions:
+                    permission = self.db.scalar(
+                        select(Permission).where(Permission.action == action)
+                    )
+                    if permission is None:
+                        permission = Permission(
+                            name=action.value,
+                            action=action,
+                            resource=action.resource,
+                        )
+                        self.db.add(permission)
+                        self.db.flush()
+                    if permission not in role.permissions:
+                        role.permissions.append(permission)
+
+            self.db.flush()
+
+        self._execute_database_operation("sync_hierarchy", synchronize)
 
     def update_permissions(
         self,

@@ -5,7 +5,6 @@ from uuid import UUID
 
 from pydantic import Field
 
-from app.enum.permission_action import EnumPermissionAction
 from app.schemas.base import SchemaBase
 
 
@@ -49,7 +48,7 @@ class PermissionHistory(HistoricalRecord):
     name: str | None
     description: str | None
     resource: str | None
-    action: EnumPermissionAction | None
+    action: str | None
     deleted_at: datetime | None
     version: int | None
 

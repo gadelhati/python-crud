@@ -638,13 +638,14 @@ O catálogo de permissões deverá contemplar:
                                       `delete:permission`
 
   Recurso sujeito ao fluxo            `create:resource`, `read:resource`,
-                                      `update:resource`, `verify:resource`,
-                                      `approve:resource`, `delete:resource`
+                                      `update:resource`, `do:resource`,
+                                      `verify:resource`, `review:resource`,
+                                      `delete:resource`
   -----------------------------------------------------------------------
 
 Para os recursos configurados com fluxo de trabalho, são necessárias
-as ações específicas `verify:resource` e `approve:resource`. Elas não
-são operações CRUD convencionais, mas ações de domínio.
+as ações específicas `do:resource`, `verify:resource` e `review:resource`.
+Elas não são operações CRUD convencionais, mas ações de domínio.
 
 O documento do Claude descarta a ação genérica `execute`. Essa proposta
 é compatível com a decisão de usar permissões explícitas por operação e
@@ -685,7 +686,7 @@ definidas para esse recurso.
   ----------------------- ----------------------- -----------------------
   Novo → Rascunho         `operator` ou superior  `create:resource`
 
-  Rascunho/Rejeitado → Em `operator` ou superior  `update:resource`
+  Rascunho/Rejeitado → Em `operator` ou superior  `do:resource`
   verificação                                     
 
   Em verificação →        `verifier` ou superior  `verify:resource`
@@ -694,9 +695,9 @@ definidas para esse recurso.
   Em verificação →        `verifier` ou superior  `verify:resource`
   Rejeitado                                       
 
-  Verificado → Aprovado   `reviewer` ou superior  `approve:resource`
+  Verificado → Aprovado   `reviewer` ou superior  `review:resource`
 
-  Verificado → Rejeitado  `reviewer` ou superior  `approve:resource`
+  Verificado → Rejeitado  `reviewer` ou superior  `review:resource`
 
   Verificado → Rascunho,  `operator` ou superior  `update:resource`
   por edição                                      
@@ -717,14 +718,15 @@ ordenação, busca textual e filtros, incluindo status e autor.
 operação edite qualquer registro em estado `Rascunho` ou `Rejeitado`,
 sem restrição por autor.
 
-**RF-FLW-005 --- Submissão:** permitir ao operador submeter o recurso para
-verificação.
+**RF-FLW-005 --- Execução pelo operador:** permitir ao operador concluir a
+etapa operacional do recurso com a permissão `do:resource`, encaminhando-o
+para verificação.
 
 **RF-FLW-006 --- Verificação:** permitir que usuário com `verify:resource`
 marque o recurso como `Verificado` ou `Rejeitado`. A rejeição deverá exigir
 justificativa.
 
-**RF-FLW-007 --- Aprovação:** permitir que usuário com `approve:resource`
+**RF-FLW-007 --- Revisão:** permitir que usuário com `review:resource`
 aprove recurso verificado ou o rejeite. A rejeição deverá exigir
 justificativa.
 
@@ -918,7 +920,7 @@ efetivamente disponibilizadas por cada recurso.
                                                     domínio, quando
                                                     aplicável
 
-  Aprovação               `approve:resource`        Executar aprovação de
+  Revisão                 `review:resource`         Executar revisão de
                                                     domínio, quando
                                                     aplicável
 
@@ -927,7 +929,7 @@ efetivamente disponibilizadas por cada recurso.
   -------------------------------------------------------------------------
 
 `resource` representa o identificador do recurso protegido. As ações
-`verify` e `approve` somente deverão ser geradas para recursos que
+`do`, `verify` e `review` somente deverão ser geradas para recursos que
 implementem esse fluxo.
 
 O documento do Claude descarta a ação genérica `execute`; esta
@@ -958,15 +960,16 @@ hierarquia. Cada papel herda as permissões dos papéis que o antecedem.
 | `read:user`, `read:role` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `create:resource` |  | ✓ | ✓ | ✓ | ✓ |
 | `update:resource` |  | ✓ | ✓ | ✓ | ✓ |
+| `do:resource` |  | ✓ | ✓ | ✓ | ✓ |
 | `verify:resource` |  |  | ✓ | ✓ | ✓ |
-| `approve:resource` |  |  |  | ✓ | ✓ |
+| `review:resource` |  |  |  | ✓ | ✓ |
 | `read:permission` |  |  |  | ✓ | ✓ |
 | `delete:resource` |  |  |  |  | ✓ |
 | `create/update/delete:user` |  |  |  |  | ✓ |
 | `create/update/delete:role` |  |  |  |  | ✓ |
 | `create/update/delete:permission` |  |  |  |  | ✓ |
 
-As permissões de fluxo (`verify:resource` e `approve:resource`) serão
+As permissões de fluxo (`do:resource`, `verify:resource` e `review:resource`) serão
 geradas para os recursos gerenciados pela aplicação. As demais
 permissões específicas serão geradas conforme as operações efetivamente
 implementadas.

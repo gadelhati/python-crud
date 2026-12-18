@@ -24,9 +24,11 @@ The repository is intended to serve as a starting point for modular backend appl
 - Account lockout after repeated failed login attempts.
 - Password recovery through time-limited tokens and optional SMTP delivery.
 - Role-based access control (RBAC) with granular permissions.
+- Custody-item CRUD with cumulative `viewer < operator < verifier < reviewer < admin` roles.
+- Item workflow from `draft` to `done`, `verified` and `reviewed`, with optimistic locking.
 - Soft deletion, restoration and permanent deletion.
 - Optimistic concurrency control for versioned entities.
-- Historical audit records for users, roles, permissions and their assignments.
+- Historical audit records for users, roles, permissions, assignments and item transitions.
 - Configurable CORS and request rate limiting.
 - PostgreSQL migrations managed by Alembic.
 - Liveness and readiness health endpoints.
@@ -172,8 +174,22 @@ The API prefix is configured through `UVICORN_API_VERSION`; the current default 
 | Users | `/api/v{version}/user` | User lifecycle, roles, security status and audit |
 | Roles | `/api/v{version}/role` | Role lifecycle, permissions and audit |
 | Permissions | `/api/v{version}/permission` | Permission lookup and synchronization |
+| Items | `/api/v{version}/item` | Custody-item CRUD, workflow transitions and audit |
 
-### Listing users, roles and permissions
+### Item custody workflow
+
+Items require a `name` and are created in `draft`. The `operator` can create and edit items and
+mark them `done` with `do:item`; the `verifier` inherits those capabilities and can advance
+`done` items to `verified` with `verify:item`; the `reviewer` inherits both lower roles and can
+advance `verified` items to `reviewed` with `review:item`. A `reviewed` item cannot be edited.
+Editing an item before review resets it to `draft`. Each transition requires the current
+`version_id` and is recorded in the item audit history. The `viewer` can read items, and `admin`
+retains automatic access.
+
+The transition endpoints are `POST /item/{item_id}/done`, `POST /item/{item_id}/verify` and
+`POST /item/{item_id}/review`. Item audit endpoints are restricted to administrators.
+
+### Listing users, roles, permissions and items
 
 The `GET` collection endpoints above retain the paginated response (`items`, `total`, `page`,
 `limit`, `total_pages`, `has_next`, `has_prev`). Use `page` (default 1), `limit` (default 20,
@@ -189,8 +205,9 @@ exact.
 | Users | `username`, `email`, `name`, `is_active`, `is_verified` | `username`, `email`, `is_active`, `is_verified` |
 | Roles | `name`, `description`, `is_default`, `is_system` | `name`, `is_default`, `is_system` |
 | Permissions | `name`, `description`, `resource`, `action` | `name`, `resource`, `action` |
+| Items | `name`, `status` | `name`, `status` |
 
-All three collections also support sorting by `id`, `created_at` and `updated_at`. Invalid
+All collections also support sorting by `id`, `created_at` and `updated_at`. Invalid
 sort fields or directions return 422. Existing read permissions continue to apply. For example:
 
 ```text

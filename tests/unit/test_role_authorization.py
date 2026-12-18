@@ -78,3 +78,20 @@ def test_restored_role_grants_permission_again() -> None:
     role.deleted_at = None
 
     assert _has_permission(user, EnumPermissionAction.CREATE_USER)
+
+
+def test_reviewer_inherits_operator_and_verifier_permissions() -> None:
+    reviewer = create_user(create_role("reviewer"))
+
+    assert _has_permission(reviewer, EnumPermissionAction.CREATE_ITEM)
+    assert _has_permission(reviewer, EnumPermissionAction.DO_ITEM)
+    assert _has_permission(reviewer, EnumPermissionAction.VERIFY_ITEM)
+    assert _has_permission(reviewer, EnumPermissionAction.REVIEW_ITEM)
+
+
+def test_viewer_cannot_perform_item_workflow_actions() -> None:
+    viewer = create_user(create_role("viewer"))
+
+    assert _has_permission(viewer, EnumPermissionAction.READ_ITEM)
+    assert not _has_permission(viewer, EnumPermissionAction.CREATE_ITEM)
+    assert not _has_permission(viewer, EnumPermissionAction.VERIFY_ITEM)

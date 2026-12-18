@@ -7,6 +7,7 @@ from app.config import settings
 from app.routers.admin import admin
 from app.routers.auth import auth
 from app.routers.base import base
+from app.routers.item import item
 from app.routers.permission import permission
 from app.routers.registration import registration
 from app.routers.role import role
@@ -21,3 +22,4 @@ api.include_router(registration)
 api.include_router(user)
 api.include_router(role)
 api.include_router(permission)
+api.include_router(item)
