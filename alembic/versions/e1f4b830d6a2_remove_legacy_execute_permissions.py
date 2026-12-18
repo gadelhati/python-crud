@@ -38,10 +38,14 @@ def upgrade() -> None:
     execute_item_action_exists = connection.dialect.name != "postgresql" or (
         connection.execute(
             sa.text(
-                "SELECT EXISTS ("
-                "SELECT 1 FROM pg_enum "
-                "WHERE pg_enum.enumtypid = to_regtype('enum_permission_action') "
-                "AND pg_enum.enumlabel = 'execute:item'"
+                """
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM pg_enum
+                    WHERE pg_enum.enumtypid = to_regtype('enum_permission_action')
+                      AND pg_enum.enumlabel = 'execute:item'
+                )
+                """
             )
         ).scalar_one()
     )
