@@ -35,15 +35,27 @@ def upgrade() -> None:
             permissions.c.action == sa.literal_column("'submit:item'")
         )
     ).scalar_one_or_none()
-    execute_item_ids = (
+    execute_item_action_exists = connection.dialect.name != "postgresql" or (
         connection.execute(
-            sa.select(permissions.c.id).where(
-                permissions.c.action == sa.literal_column("'execute:item'")
+            sa.text(
+                "SELECT EXISTS ("
+                "SELECT 1 FROM pg_enum "
+                "WHERE pg_enum.enumtypid = to_regtype('enum_permission_action') "
+                "AND pg_enum.enumlabel = 'execute:item'"
             )
-        )
-        .scalars()
-        .all()
+        ).scalar_one()
     )
+    execute_item_ids = []
+    if execute_item_action_exists:
+        execute_item_ids = (
+            connection.execute(
+                sa.select(permissions.c.id).where(
+                    permissions.c.action == sa.literal_column("'execute:item'")
+                )
+            )
+            .scalars()
+            .all()
+        )
 
     for execute_item_id in execute_item_ids:
         if submit_id is None:
